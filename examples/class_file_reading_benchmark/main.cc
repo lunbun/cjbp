@@ -15,10 +15,29 @@ static void BM_ReadBytecodeTest(benchmark::State& state) {
 
     for (auto _ : state) {
         file.seekg(0, std::ios::beg);
-        std::unique_ptr<cjbp::ClassFile> classFile = cjbp::ClassFile::Read(file);
-        // std::cout << classFile->ToString() << std::endl;
+        std::unique_ptr<cjbp::ClassFile> class_file = cjbp::ClassFile::Read(file);
     }
 }
 BENCHMARK(BM_ReadBytecodeTest);
+
+static void BM_ComplexLongMethodCodeIterator(benchmark::State &state) {
+    std::ifstream file("ComplexLongMethodTest.class", std::ios::binary);
+    if (!file) {
+        std::cerr << "Failed to open file" << std::endl;
+        return;
+    }
+
+    std::unique_ptr<cjbp::ClassFile> class_file = cjbp::ClassFile::Read(file);
+    cjbp::MethodInfo *method = class_file->LookupMethod("extremelyLongAndComplexMethod", "(I[ILjava/lang/String;)I");
+    cjbp::CodeAttributeInfo *code_attr = method->CodeAttr();
+
+    for (auto _ : state) {
+        cjbp::CodeIterator it = code_attr->CreateIterator();
+        while (!it.IsEOF()) {
+            it.Next();
+        }
+    }
+}
+BENCHMARK(BM_ComplexLongMethodCodeIterator);
 
 BENCHMARK_MAIN();
