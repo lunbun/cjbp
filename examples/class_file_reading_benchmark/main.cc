@@ -1,22 +1,26 @@
-#include <iostream>
-#include <fstream>
-
-#include <benchmark/state.h>
 #include <benchmark/registration.h>
-
+#include <benchmark/state.h>
 #include <cjbp/cjbp.h>
+#include <fstream>
+#include <iostream>
 
-static void BM_ReadBytecodeTest(benchmark::State& state) {
+static void BM_ReadBytecodeTest(benchmark::State &state) {
     std::ifstream file("BytecodeTest.class", std::ios::binary);
     if (!file) {
         std::cerr << "Failed to open file" << std::endl;
         return;
     }
 
+    file.seekg(0, std::ios::end);
+    std::streamsize size = file.tellg();
+
     for (auto _ : state) {
         file.seekg(0, std::ios::beg);
+        std::vector<cjbp::u1> bytes(size);
+        file.read(reinterpret_cast<char *>(bytes.data()), size);
+
         std::unique_ptr<cjbp::ClassFile> class_file;
-        cjbp::Result result = cjbp::ClassFile::Read(file, class_file);
+        cjbp::Result result = cjbp::ClassFile::Read(std::move(bytes), class_file);
         if (result != cjbp::Result::kOk) {
             std::cerr << "Failed to read class file: " << cjbp::ResultToString(result) << std::endl;
             return;
@@ -32,8 +36,14 @@ static void BM_ComplexLongMethodCodeIterator(benchmark::State &state) {
         return;
     }
 
+    file.seekg(0, std::ios::end);
+    std::streamsize size = file.tellg();
+    file.seekg(0, std::ios::beg);
+    std::vector<cjbp::u1> bytes(size);
+    file.read(reinterpret_cast<char *>(bytes.data()), size);
+
     std::unique_ptr<cjbp::ClassFile> class_file;
-    cjbp::Result read_result = cjbp::ClassFile::Read(file, class_file);
+    cjbp::Result read_result = cjbp::ClassFile::Read(std::move(bytes), class_file);
     if (read_result != cjbp::Result::kOk) {
         std::cerr << "Failed to read class file: " << cjbp::ResultToString(read_result) << std::endl;
         return;

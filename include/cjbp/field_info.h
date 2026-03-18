@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <istream>
 #include <memory>
 #include <string>
 
@@ -20,12 +19,12 @@ public:
     /**
      * Reads a FieldInfo from the given input stream. Intended for internal use only.
      */
-    static Result Read(std::istream &s, const ConstantPool &constant_pool, std::unique_ptr<FieldInfo> &out);
+    static Result Read(InputStream &s, const ConstantPool &constant_pool, std::unique_ptr<FieldInfo> &out);
 
     /**
      * Constructs a FieldInfo object with the given parameters. Intended for internal use only.
      */
-    CJBP_INLINE FieldInfo(uint16_t access_flags, const std::string &name, const std::string &type, Descriptor descriptor,
+    CJBP_INLINE FieldInfo(uint16_t access_flags, std::string_view name, std::string_view type, Descriptor descriptor,
                           std::vector<std::unique_ptr<AttributeInfo>> attributes) :
         access_flags_(access_flags), name_(name), type_(type), descriptor_(std::move(descriptor)), attributes_(std::move(attributes)) { }
 
@@ -39,8 +38,8 @@ public:
     CJBP_INLINE bool IsTransient() const { return (this->access_flags_ & 0x0080) != 0; }
     CJBP_INLINE bool IsSynthetic() const { return (this->access_flags_ & 0x1000) != 0; }
 
-    CJBP_INLINE const std::string &Name() const { return this->name_; }
-    CJBP_INLINE const std::string &Type() const { return this->type_; }
+    CJBP_INLINE std::string_view Name() const { return this->name_; }
+    CJBP_INLINE std::string_view Type() const { return this->type_; }
     CJBP_INLINE const Descriptor &GetDescriptor() const { return this->descriptor_; }
     CJBP_INLINE const std::vector<std::unique_ptr<AttributeInfo>> &Attributes() const { return this->attributes_; }
 
@@ -48,8 +47,8 @@ public:
 
 private:
     uint16_t access_flags_;
-    const std::string &name_;
-    const std::string &type_;
+    std::string_view name_;
+    std::string_view type_;
     Descriptor descriptor_;
     std::vector<std::unique_ptr<AttributeInfo>> attributes_;
 };

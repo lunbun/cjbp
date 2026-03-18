@@ -11,5 +11,5 @@ target_sources(cjbp PRIVATE
         constant_pool.cc
         control_flow_graph.cc
         descriptor.cc
-        stream_util.h
-        string_util.h)
+        string_util.h
+)

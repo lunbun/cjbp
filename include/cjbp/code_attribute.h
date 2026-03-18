@@ -2,7 +2,6 @@
 
 #include <cassert>
 #include <cstdint>
-#include <istream>
 #include <vector>
 
 #include "attribute.h"
@@ -21,9 +20,9 @@ class StackMapTableAttributeInfo;
  */
 class CodeAttributeInfo : public AttributeInfo {
 public:
-    static Result Read(std::istream &s, const ConstantPool &constant_pool, std::unique_ptr<AttributeInfo> &out);
+    static Result Read(InputStream &s, const ConstantPool &constant_pool, std::unique_ptr<AttributeInfo> &out);
 
-    CodeAttributeInfo(uint16_t max_stack, uint16_t max_locals, std::vector<uint8_t> code, StackMapTableAttributeInfo *stack_map_table,
+    CodeAttributeInfo(uint16_t max_stack, uint16_t max_locals, u4 code_length, const u1 *code, StackMapTableAttributeInfo *stack_map_table,
                       std::vector<std::unique_ptr<AttributeInfo>> attributes);
     ~CodeAttributeInfo() override;
 
@@ -42,7 +41,8 @@ public:
 
     CJBP_INLINE uint16_t MaxStack() const { return this->max_stack_; }
     CJBP_INLINE uint16_t MaxLocals() const { return this->max_locals_; }
-    CJBP_INLINE const std::vector<uint8_t> &Code() const { return this->code_; }
+    CJBP_INLINE u4 CodeLength() const { return this->code_length_; }
+    CJBP_INLINE const u1 *Code() const { return this->code_; }
     CJBP_INLINE const StackMapTableAttributeInfo *StackMap() const { return this->stack_map_table_; }
     CJBP_INLINE const std::vector<std::unique_ptr<AttributeInfo>> &Attributes() const { return this->attributes_; }
 
@@ -52,7 +52,8 @@ public:
 private:
     uint16_t max_stack_;
     uint16_t max_locals_;
-    std::vector<uint8_t> code_;
+    u4 code_length_;
+    const u1 *code_;
     StackMapTableAttributeInfo *stack_map_table_; // May be nullptr
     std::vector<std::unique_ptr<AttributeInfo>> attributes_;
     std::unique_ptr<ControlFlowGraph> cfg_;
@@ -76,7 +77,7 @@ public:
         Invalid = 9
     };
 
-    static Result Read(std::istream &s, VerificationTypeInfo &out);
+    static Result Read(InputStream &s, VerificationTypeInfo &out);
 
     CJBP_INLINE VerificationTypeInfo() : tag_(Tag::Invalid), data_(0) { }
 
@@ -117,7 +118,7 @@ public:
         Full = 255
     };
 
-    static Result Read(std::istream &s, std::unique_ptr<StackMapFrame> &out);
+    static Result Read(InputStream &s, std::unique_ptr<StackMapFrame> &out);
 
     virtual ~StackMapFrame() noexcept = default;
 
@@ -133,7 +134,7 @@ private:
 
 class StackMapTableAttributeInfo : public AttributeInfo {
 public:
-    static Result Read(std::istream &s, std::unique_ptr<AttributeInfo> &out);
+    static Result Read(InputStream &s, std::unique_ptr<AttributeInfo> &out);
 
     CJBP_INLINE explicit StackMapTableAttributeInfo(std::vector<std::unique_ptr<StackMapFrame>> entries) : entries_(std::move(entries)) { }
     ~StackMapTableAttributeInfo() override = default;

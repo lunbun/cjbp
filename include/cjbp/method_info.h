@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <istream>
 #include <memory>
 #include <string>
 
@@ -23,12 +22,12 @@ public:
     /**
      * Reads a MethodInfo from the given input stream. Intended for internal use only.
      */
-    static Result Read(std::istream &s, const ConstantPool &constant_pool, std::unique_ptr<MethodInfo> &out);
+    static Result Read(InputStream &s, const ConstantPool &constant_pool, std::unique_ptr<MethodInfo> &out);
 
     /**
      * Constructs a MethodInfo object. Intended for internal use only.
      */
-    CJBP_INLINE MethodInfo(const ConstantPool &constant_pool, uint16_t accessFlags, const std::string &name, const std::string &type,
+    CJBP_INLINE MethodInfo(const ConstantPool &constant_pool, uint16_t accessFlags, std::string_view name, std::string_view type,
                            MethodDescriptor descriptor, CodeAttributeInfo *code_attribute, std::vector<std::unique_ptr<AttributeInfo>> attributes) :
         constant_pool_(constant_pool), access_flags_(accessFlags), name_(name), type_(type), descriptor_(std::move(descriptor)),
         code_attribute_(code_attribute), attributes_(std::move(attributes)) { }
@@ -48,8 +47,8 @@ public:
     CJBP_INLINE bool IsStrict() const { return (this->access_flags_ & 0x0800) != 0; }
     CJBP_INLINE bool IsSynthetic() const { return (this->access_flags_ & 0x1000) != 0; }
 
-    CJBP_INLINE const std::string &name() const { return this->name_; }
-    CJBP_INLINE const std::string &type() const { return this->type_; }
+    CJBP_INLINE std::string_view name() const { return this->name_; }
+    CJBP_INLINE std::string_view type() const { return this->type_; }
     CJBP_INLINE const MethodDescriptor &descriptor() const { return this->descriptor_; }
     CJBP_INLINE const std::vector<std::unique_ptr<AttributeInfo>> &attributes() const { return this->attributes_; }
 
@@ -61,8 +60,8 @@ public:
 private:
     const ConstantPool &constant_pool_;
     uint16_t access_flags_;
-    const std::string &name_;
-    const std::string &type_;
+    std::string_view name_;
+    std::string_view type_;
     MethodDescriptor descriptor_;
     CodeAttributeInfo *code_attribute_; // May be nullptr
     std::vector<std::unique_ptr<AttributeInfo>> attributes_;

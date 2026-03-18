@@ -72,7 +72,7 @@ Result ControlFlowGraph::Build(const CodeAttributeInfo &code, std::unique_ptr<Co
     std::map<uint32_t, BasicBlock> blocks;
     if (stackMap == nullptr) {
         // Implicit stack map table (i.e. single basic block)
-        blocks.emplace(0, BasicBlock(std::move(frame), code.Code().size(), {}, {}));
+        blocks.emplace(0, BasicBlock(std::move(frame), code.CodeLength(), {}, {}));
     } else {
         // Explicit stack map table
         for (const auto &entry : stackMap->Entries()) {
@@ -83,7 +83,7 @@ Result ControlFlowGraph::Build(const CodeAttributeInfo &code, std::unique_ptr<Co
         }
 
         // Add the last frame
-        blocks.emplace(frame.Start(), BasicBlock(std::move(frame), code.Code().size(), {}, {}));
+        blocks.emplace(frame.Start(), BasicBlock(std::move(frame), code.CodeLength(), {}, {}));
 
         // For some reason, StackMapTable basic blocks do not terminate at branch instructions, so we need to split them
         // manually (we also add successors for the branch instructions).

@@ -2,18 +2,17 @@
 #include "cjbp/method_info.h"
 
 #include "cjbp/code_attribute.h"
-#include "stream_util.h"
 #include "string_util.h"
 
 namespace cjbp {
 
-Result FieldInfo::Read(std::istream &s, const ConstantPool &constant_pool, std::unique_ptr<FieldInfo> &out) {
+Result FieldInfo::Read(InputStream &s, const ConstantPool &constant_pool, std::unique_ptr<FieldInfo> &out) {
     uint16_t access_flags, name_index, type_index;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, access_flags));
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, name_index));
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, type_index));
-    const std::string &name = constant_pool.Utf8(name_index);
-    const std::string &type = constant_pool.Utf8(type_index);
+    CJBP_RET_IF_ERR(s.NextU2(access_flags));
+    CJBP_RET_IF_ERR(s.NextU2(name_index));
+    CJBP_RET_IF_ERR(s.NextU2(type_index));
+    std::string_view name = constant_pool.Utf8(name_index);
+    std::string_view type = constant_pool.Utf8(type_index);
     std::vector<std::unique_ptr<AttributeInfo>> attributes;
     CJBP_RET_IF_ERR(AttributeInfo::ReadList(s, constant_pool, attributes));
     Descriptor desc;
@@ -29,19 +28,19 @@ std::string FieldInfo::ToString(const ConstantPool &constant_pool) const {
         result += attribute->ToString(constant_pool);
     }
 
-    result = "Field: " + this->name_ + ' ' + this->type_ + indent(result, 1) + '\n';
+    result = "Field: " + std::string(this->name_) + ' ' + std::string(this->type_) + indent(result, 1) + '\n';
     return result;
 }
 
 
 
-Result MethodInfo::Read(std::istream &s, const ConstantPool &constant_pool, std::unique_ptr<MethodInfo> &out) {
+Result MethodInfo::Read(InputStream &s, const ConstantPool &constant_pool, std::unique_ptr<MethodInfo> &out) {
     uint16_t access_flags, name_index, type_index;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, access_flags));
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, name_index));
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, type_index));
-    const std::string &name = constant_pool.Utf8(name_index);
-    const std::string &type = constant_pool.Utf8(type_index);
+    CJBP_RET_IF_ERR(s.NextU2(access_flags));
+    CJBP_RET_IF_ERR(s.NextU2(name_index));
+    CJBP_RET_IF_ERR(s.NextU2(type_index));
+    std::string_view name = constant_pool.Utf8(name_index);
+    std::string_view type = constant_pool.Utf8(type_index);
     std::vector<std::unique_ptr<AttributeInfo>> attributes;
     CJBP_RET_IF_ERR(AttributeInfo::ReadList(s, constant_pool, attributes));
 
@@ -66,7 +65,7 @@ std::string MethodInfo::ToString(const ConstantPool &constant_pool) const {
         result += attribute->ToString(constant_pool);
     }
 
-    result = "Method: " + this->name_ + ' ' + this->type_ + indent(result, 1) + '\n';
+    result = "Method: " + std::string(this->name_) + ' ' + std::string(this->type_) + indent(result, 1) + '\n';
     return result;
 }
 

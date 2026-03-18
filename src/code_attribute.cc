@@ -4,22 +4,22 @@
 
 #include "cjbp/code_iterator.h"
 #include "cjbp/control_flow_graph.h"
-#include "stream_util.h"
 #include "string_util.h"
 
 namespace cjbp {
 
-Result CodeAttributeInfo::Read(std::istream &s, const ConstantPool &constant_pool, std::unique_ptr<AttributeInfo> &out) {
+Result CodeAttributeInfo::Read(InputStream &s, const ConstantPool &constant_pool, std::unique_ptr<AttributeInfo> &out) {
     uint16_t max_stack, max_locals;
     uint32_t code_length;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, max_stack));
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, max_locals));
-    CJBP_RET_IF_ERR(ReadBigEndian<uint32_t>(s, code_length));
-    std::vector<uint8_t> code(code_length);
-    s.read(reinterpret_cast<char *>(code.data()), code_length);
+    CJBP_RET_IF_ERR(s.NextU2(max_stack));
+    CJBP_RET_IF_ERR(s.NextU2(max_locals));
+    CJBP_RET_IF_ERR(s.NextU4(code_length));
+    const u1 *code;
+    CJBP_RET_IF_ERR(s.NextBytes(code_length, code));
     uint16_t exception_table_length;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, exception_table_length));
-    s.ignore(exception_table_length * 8);
+    CJBP_RET_IF_ERR(s.NextU2(exception_table_length));
+    const u1 *exception_table;
+    CJBP_RET_IF_ERR(s.NextBytes(exception_table_length * 8, exception_table));
     std::vector<std::unique_ptr<AttributeInfo>> attributes;
     CJBP_RET_IF_ERR(AttributeInfo::ReadList(s, constant_pool, attributes));
 
@@ -30,16 +30,17 @@ Result CodeAttributeInfo::Read(std::istream &s, const ConstantPool &constant_poo
             break;
         }
     }
-    out = std::make_unique<CodeAttributeInfo>(max_stack, max_locals, std::move(code), stackMapTable, std::move(attributes));
+    out = std::make_unique<CodeAttributeInfo>(max_stack, max_locals, code_length, code, stackMapTable, std::move(attributes));
     return Result::kOk;
 }
 
-CodeAttributeInfo::CodeAttributeInfo(uint16_t max_stack, uint16_t max_locals, std::vector<uint8_t> code, StackMapTableAttributeInfo *stack_map_table,
-                                     std::vector<std::unique_ptr<AttributeInfo>> attributes) :
-    max_stack_(max_stack), max_locals_(max_locals), code_(std::move(code)), stack_map_table_(stack_map_table), attributes_(std::move(attributes)) { }
+CodeAttributeInfo::CodeAttributeInfo(uint16_t max_stack, uint16_t max_locals, u4 code_length, const u1 *code,
+                                     StackMapTableAttributeInfo *stack_map_table, std::vector<std::unique_ptr<AttributeInfo>> attributes) :
+    max_stack_(max_stack), max_locals_(max_locals), code_length_(code_length), code_(code), stack_map_table_(stack_map_table),
+    attributes_(std::move(attributes)) { }
 CodeAttributeInfo::~CodeAttributeInfo() = default;
 
-CodeIterator CodeAttributeInfo::CreateIterator() const { return CodeIterator(this->code_.data(), this->code_.size()); }
+CodeIterator CodeAttributeInfo::CreateIterator() const { return CodeIterator(this->code_, this->code_length_); }
 Result CodeAttributeInfo::GetCFG(ControlFlowGraph *&out) {
     if (this->cfg_ == nullptr)
         CJBP_RET_IF_ERR(ControlFlowGraph::Build(*this, this->cfg_));
@@ -69,9 +70,9 @@ std::string CodeAttributeInfo::ToString(const ConstantPool &constant_pool) {
 
 
 
-Result VerificationTypeInfo::Read(std::istream &s, VerificationTypeInfo &out) {
+Result VerificationTypeInfo::Read(InputStream &s, VerificationTypeInfo &out) {
     Tag tag;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint8_t>(s, reinterpret_cast<uint8_t &>(tag)));
+    CJBP_RET_IF_ERR(s.NextU1(reinterpret_cast<uint8_t &>(tag)));
     switch (tag) {
         case Tag::Top:
         case Tag::Integer:
@@ -86,7 +87,7 @@ Result VerificationTypeInfo::Read(std::istream &s, VerificationTypeInfo &out) {
         case Tag::Object:
         case Tag::Uninitialized: {
             uint16_t data;
-            CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, data));
+            CJBP_RET_IF_ERR(s.NextU2(data));
             out = { tag, data };
             return Result::kOk;
         }
@@ -111,7 +112,7 @@ std::string VerificationTypeInfo::ToString() const {
 
 class StackMapFrame::Same : public StackMapFrame {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, Type type, uint8_t rawType, std::unique_ptr<StackMapFrame> &out);
+    CJBP_INLINE static Result Read(InputStream &s, Type type, uint8_t rawType, std::unique_ptr<StackMapFrame> &out);
 
     CJBP_INLINE explicit Same(Type type, uint16_t offset_delta, std::optional<VerificationTypeInfo> stack) :
         type_(type), offset_delta_(offset_delta), stack_(std::move(stack)) { }
@@ -128,7 +129,7 @@ private:
 
 class StackMapFrame::Chop : public StackMapFrame {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, uint8_t rawType, std::unique_ptr<StackMapFrame> &out);
+    CJBP_INLINE static Result Read(InputStream &s, uint8_t rawType, std::unique_ptr<StackMapFrame> &out);
 
     CJBP_INLINE Chop(uint16_t offset_delta, uint8_t chopNum) : offset_delta_(offset_delta), chopNum_(chopNum) { }
     ~Chop() override = default;
@@ -143,7 +144,7 @@ private:
 
 class StackMapFrame::Append : public StackMapFrame {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, uint8_t rawType, std::unique_ptr<StackMapFrame> &out);
+    CJBP_INLINE static Result Read(InputStream &s, uint8_t rawType, std::unique_ptr<StackMapFrame> &out);
 
     CJBP_INLINE Append(uint16_t offset_delta, std::vector<VerificationTypeInfo> locals) : offset_delta_(offset_delta), locals_(std::move(locals)) { }
     ~Append() override = default;
@@ -158,7 +159,7 @@ private:
 
 class StackMapFrame::Full : public StackMapFrame {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, std::unique_ptr<StackMapFrame> &out);
+    CJBP_INLINE static Result Read(InputStream &s, std::unique_ptr<StackMapFrame> &out);
 
     CJBP_INLINE Full(uint16_t offset_delta, std::vector<VerificationTypeInfo> locals, std::vector<VerificationTypeInfo> stack) :
         offset_delta_(offset_delta), locals_(std::move(locals)), stack_(std::move(stack)) { }
@@ -173,12 +174,12 @@ private:
     std::vector<VerificationTypeInfo> stack_;
 };
 
-CJBP_INLINE Result StackMapFrame::Same::Read(std::istream &s, Type type, uint8_t rawType, std::unique_ptr<StackMapFrame> &out) {
+CJBP_INLINE Result StackMapFrame::Same::Read(InputStream &s, Type type, uint8_t rawType, std::unique_ptr<StackMapFrame> &out) {
     uint16_t offset_delta;
     std::optional<VerificationTypeInfo> stack;
     switch (type) {
         case Type::Same: offset_delta = rawType; break;
-        case Type::SameExtended: CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, offset_delta)); break;
+        case Type::SameExtended: CJBP_RET_IF_ERR(s.NextU2(offset_delta)); break;
         case Type::SameLocals1StackItem: {
             VerificationTypeInfo stack_tmp;
             offset_delta = rawType - 64;
@@ -188,7 +189,7 @@ CJBP_INLINE Result StackMapFrame::Same::Read(std::istream &s, Type type, uint8_t
         }
         case Type::SameLocals1StackItemExtended: {
             VerificationTypeInfo stack_tmp;
-            CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, offset_delta));
+            CJBP_RET_IF_ERR(s.NextU2(offset_delta));
             CJBP_RET_IF_ERR(VerificationTypeInfo::Read(s, stack_tmp));
             stack = std::move(stack_tmp);
             break;
@@ -199,16 +200,16 @@ CJBP_INLINE Result StackMapFrame::Same::Read(std::istream &s, Type type, uint8_t
     return Result::kOk;
 }
 
-CJBP_INLINE Result StackMapFrame::Chop::Read(std::istream &s, uint8_t rawType, std::unique_ptr<StackMapFrame> &out) {
+CJBP_INLINE Result StackMapFrame::Chop::Read(InputStream &s, uint8_t rawType, std::unique_ptr<StackMapFrame> &out) {
     uint16_t offset_delta;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, offset_delta));
+    CJBP_RET_IF_ERR(s.NextU2(offset_delta));
     out = std::make_unique<Chop>(offset_delta, 251 - rawType);
     return Result::kOk;
 }
 
-CJBP_INLINE Result StackMapFrame::Append::Read(std::istream &s, uint8_t rawType, std::unique_ptr<StackMapFrame> &out) {
+CJBP_INLINE Result StackMapFrame::Append::Read(InputStream &s, uint8_t rawType, std::unique_ptr<StackMapFrame> &out) {
     uint16_t offset_delta;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, offset_delta));
+    CJBP_RET_IF_ERR(s.NextU2(offset_delta));
     uint8_t num_locals = rawType - 251;
     std::vector<VerificationTypeInfo> locals(num_locals);
     for (uint8_t i = 0; i < num_locals; i++) {
@@ -218,12 +219,12 @@ CJBP_INLINE Result StackMapFrame::Append::Read(std::istream &s, uint8_t rawType,
     return Result::kOk;
 }
 
-CJBP_INLINE Result StackMapFrame::Full::Read(std::istream &s, std::unique_ptr<StackMapFrame> &out) {
+CJBP_INLINE Result StackMapFrame::Full::Read(InputStream &s, std::unique_ptr<StackMapFrame> &out) {
     uint16_t offset_delta;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, offset_delta));
+    CJBP_RET_IF_ERR(s.NextU2(offset_delta));
 
     uint16_t num_locals;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, num_locals));
+    CJBP_RET_IF_ERR(s.NextU2(num_locals));
 
     std::vector<VerificationTypeInfo> locals(num_locals);
     for (uint16_t i = 0; i < num_locals; i++) {
@@ -231,7 +232,7 @@ CJBP_INLINE Result StackMapFrame::Full::Read(std::istream &s, std::unique_ptr<St
     }
 
     uint16_t num_stack;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, num_stack));
+    CJBP_RET_IF_ERR(s.NextU2(num_stack));
     std::vector<VerificationTypeInfo> stack(num_stack);
     for (uint16_t i = 0; i < num_stack; i++) {
         CJBP_RET_IF_ERR(VerificationTypeInfo::Read(s, stack[i]));
@@ -260,7 +261,8 @@ Result StackMapFrame::Same::Apply(const AbsoluteStackMapFrame &previous, Absolut
 }
 
 Result StackMapFrame::Chop::Apply(const AbsoluteStackMapFrame &previous, AbsoluteStackMapFrame &out) const {
-    if (this->chopNum_ >= previous.Locals().size()) return Result::kErrCorrupt;
+    if (this->chopNum_ >= previous.Locals().size())
+        return Result::kErrCorrupt;
     auto locals = std::make_shared<std::vector<VerificationTypeInfo>>();
     locals->reserve(previous.Locals().size() - this->chopNum_);
     locals->insert(locals->end(), previous.Locals().begin(), previous.Locals().end() - this->chopNum_);
@@ -321,9 +323,9 @@ std::string StackMapFrame::Full::ToString() const {
     return result;
 }
 
-Result StackMapFrame::Read(std::istream &s, std::unique_ptr<StackMapFrame> &out) {
+Result StackMapFrame::Read(InputStream &s, std::unique_ptr<StackMapFrame> &out) {
     uint8_t rawType;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint8_t>(s, rawType));
+    CJBP_RET_IF_ERR(s.NextU1(rawType));
     if (rawType == 255)
         return Full::Read(s, out);
     if (rawType >= 252)
@@ -339,9 +341,9 @@ Result StackMapFrame::Read(std::istream &s, std::unique_ptr<StackMapFrame> &out)
     return Same::Read(s, Type::Same, rawType, out);
 }
 
-Result StackMapTableAttributeInfo::Read(std::istream &s, std::unique_ptr<AttributeInfo> &out) {
+Result StackMapTableAttributeInfo::Read(InputStream &s, std::unique_ptr<AttributeInfo> &out) {
     uint16_t entry_count;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, entry_count));
+    CJBP_RET_IF_ERR(s.NextU2(entry_count));
     std::vector<std::unique_ptr<StackMapFrame>> entries(entry_count);
     for (uint16_t i = 0; i < entry_count; i++) {
         CJBP_RET_IF_ERR(StackMapFrame::Read(s, entries[i]));

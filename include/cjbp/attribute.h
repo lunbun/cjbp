@@ -1,6 +1,5 @@
 #pragma once
 
-#include <istream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -21,12 +20,12 @@ public:
     /**
      * Reads a list of AttributeInfo from the given input stream. Intended for internal use only.
      */
-    static Result ReadList(std::istream &s, const ConstantPool &constant_pool, std::vector<std::unique_ptr<AttributeInfo>> &out);
+    static Result ReadList(InputStream &s, const ConstantPool &constant_pool, std::vector<std::unique_ptr<AttributeInfo>> &out);
 
     /**
      * Reads an AttributeInfo from the given input stream. Intended for internal use only.
      */
-    static Result Read(std::istream &s, const ConstantPool &constantPool, std::unique_ptr<AttributeInfo> &out);
+    static Result Read(InputStream &s, const ConstantPool &constantPool, std::unique_ptr<AttributeInfo> &out);
 
     virtual ~AttributeInfo() = default;
 
@@ -47,9 +46,9 @@ public:
     /**
      * Reads an UnknownAttributeInfo from the given input stream. Intended for internal use only.
      */
-    static Result Read(std::istream &s, const std::string &name, uint32_t length, std::unique_ptr<AttributeInfo> &out);
+    static Result Read(InputStream &s, std::string_view name, uint32_t length, std::unique_ptr<AttributeInfo> &out);
 
-    CJBP_INLINE UnknownAttributeInfo(const std::string &name, std::vector<uint8_t> data) : name_(name), data_(std::move(data)) { }
+    CJBP_INLINE UnknownAttributeInfo(std::string_view name, const u1 *data, u4 length) : name_(name), data_(data), length_(length) {}
     ~UnknownAttributeInfo() override = default;
 
     Type GetType() const override { return Type::Unknown; }
@@ -57,8 +56,9 @@ public:
     std::string ToString(const ConstantPool &constantPool) override;
 
 private:
-    const std::string &name_;
-    std::vector<uint8_t> data_;
+    std::string_view name_;
+    const u1 *data_;
+    u4 length_;
 };
 
 } // namespace cjbp

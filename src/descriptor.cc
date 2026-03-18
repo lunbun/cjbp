@@ -2,16 +2,15 @@
 
 namespace cjbp {
 
-Result Descriptor::Read(std::istream &s, Descriptor &out) {
+Result Descriptor::Read(InputStream &s, Descriptor &out) {
+    u1 c;
+    CJBP_RET_IF_ERR(s.NextU1(c));
     uint8_t arrayDimensions = 0;
-    while (s.peek() == '[') {
+    while (c == '[') {
         arrayDimensions++;
-        s.get();
+        CJBP_RET_IF_ERR(s.NextU1(c));
     }
-    if (s.fail()) return Result::kErrCorrupt;
 
-    char c = s.get();
-    if (s.fail()) return Result::kErrCorrupt;
     switch (c) {
         case 'B': out = { Type::Byte, arrayDimensions }; return Result::kOk;
         case 'C': out = { Type::Char, arrayDimensions }; return Result::kOk;
@@ -28,14 +27,11 @@ Result Descriptor::Read(std::istream &s, Descriptor &out) {
         }
         case 'L': {
             std::string className;
-            while (s.peek() != ';') {
-                if (s.fail()) return Result::kErrCorrupt;
-                char c2 = s.get();
-                if (c2 == '/') c2 = '.';
-                className += c2;
+            while (c != ';') {
+                CJBP_RET_IF_ERR(s.NextU1(c));
+                if (c == '/') c = '.';
+                className += c;
             }
-            s.get();  // Consume the ';'
-            if (s.fail()) return Result::kErrCorrupt;
             out = { Type::Object, arrayDimensions, std::move(className) };
             return Result::kOk;
         }
@@ -65,20 +61,24 @@ std::string Descriptor::ToString() const {
 
 
 
-Result MethodDescriptor::Read(std::istream &s, MethodDescriptor &out) {
-    if (s.get() != '(' || s.fail()) return Result::kErrCorrupt;
+Result MethodDescriptor::Read(InputStream &s, MethodDescriptor &out) {
+    u1 c;
+    CJBP_RET_IF_ERR(s.NextU1(c));
+    if (c != '(') return Result::kErrCorrupt;
 
     std::vector<Descriptor> parameters;
     uint32_t formalParamSize = 0;
-    while (s.peek() != ')') {
-        if (s.fail()) return Result::kErrCorrupt;
+    while (true) {
+        u1 c2;
+        CJBP_RET_IF_ERR(s.PeekU1(c2));
+        if (c2 == ')')
+            break;
         Descriptor d;
         CJBP_RET_IF_ERR(Descriptor::Read(s, d));
         formalParamSize += d.FormalSize();
         parameters.push_back(std::move(d));
     }
-    s.get();  // Consume the ')'
-    if (s.fail()) return Result::kErrCorrupt;
+    CJBP_RET_IF_ERR(s.NextU1(c));  // consume ')'
 
     Descriptor returnType;
     CJBP_RET_IF_ERR(Descriptor::Read(s, returnType));

@@ -1,14 +1,13 @@
 #include "cjbp/attribute.h"
 
 #include "cjbp/code_attribute.h"
-#include "stream_util.h"
 #include "string_util.h"
 
 namespace cjbp {
 
-Result AttributeInfo::ReadList(std::istream &s, const ConstantPool &constant_pool, std::vector<std::unique_ptr<AttributeInfo>> &out) {
+Result AttributeInfo::ReadList(InputStream &s, const ConstantPool &constant_pool, std::vector<std::unique_ptr<AttributeInfo>> &out) {
     uint16_t count;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, count));
+    CJBP_RET_IF_ERR(s.NextU2(count));
 
     std::vector<std::unique_ptr<AttributeInfo>> result;
     out.reserve(count);
@@ -20,13 +19,13 @@ Result AttributeInfo::ReadList(std::istream &s, const ConstantPool &constant_poo
     return Result::kOk;
 }
 
-Result AttributeInfo::Read(std::istream &s, const ConstantPool &constantPool, std::unique_ptr<AttributeInfo> &out) {
+Result AttributeInfo::Read(InputStream &s, const ConstantPool &constantPool, std::unique_ptr<AttributeInfo> &out) {
     uint16_t name_index;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, name_index));
-    const std::string &name = constantPool.Utf8(name_index);
+    CJBP_RET_IF_ERR(s.NextU2(name_index));
+    std::string_view name = constantPool.Utf8(name_index);
 
     uint32_t length;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint32_t>(s, length));
+    CJBP_RET_IF_ERR(s.NextU4(length));
 
     // TODO: tellg is not reliable, figure out a better way to check this
     // uint32_t position = s.tellg();
@@ -43,17 +42,17 @@ Result AttributeInfo::Read(std::istream &s, const ConstantPool &constantPool, st
     return Result::kOk;
 }
 
-Result UnknownAttributeInfo::Read(std::istream &s, const std::string &name, uint32_t length, std::unique_ptr<AttributeInfo> &out) {
-    std::vector<uint8_t> data(length);
-    s.read(reinterpret_cast<char *>(data.data()), length);
-    out = std::make_unique<UnknownAttributeInfo>(name, std::move(data));
+Result UnknownAttributeInfo::Read(InputStream &s, std::string_view name, uint32_t length, std::unique_ptr<AttributeInfo> &out) {
+    const u1 *data;
+    CJBP_RET_IF_ERR(s.NextBytes(length, data));
+    out = std::make_unique<UnknownAttributeInfo>(name, data, length);
     return Result::kOk;
 }
 
 std::string UnknownAttributeInfo::ToString(const ConstantPool &) {
     std::string result;
-    result += "Unknown Attribute: " + this->name_ + '\n';
-    result += hexDump(this->data_.data(), this->data_.size(), 1);
+    result += "Unknown Attribute: " + std::string(name_) + '\n';
+    result += hexDump(data_, length_, 1);
     return result;
 }
 

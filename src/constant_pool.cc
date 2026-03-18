@@ -5,14 +5,13 @@
 #include <sstream>
 
 #include "cjbp/types.h"
-#include "stream_util.h"
 #include "string_util.h"
 
 namespace cjbp {
 
 class ConstantPool::Entry {
 public:
-    static Result Read(std::istream &s, std::unique_ptr<Entry> &out);
+    static Result Read(InputStream &s, std::unique_ptr<Entry> &out);
 
     virtual ~Entry() = default;
 
@@ -25,22 +24,22 @@ public:
 
 class ConstantPool::Utf8Entry : public Entry {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, std::unique_ptr<Entry> &out);
+    CJBP_INLINE static Result Read(InputStream &s, std::unique_ptr<Entry> &out);
 
-    CJBP_INLINE explicit Utf8Entry(std::string value) : value_(std::move(value)) { }
+    CJBP_INLINE explicit Utf8Entry(std::string_view value) : value_(value) { }
     ~Utf8Entry() override = default;
 
     Tag tag() const override { return Tag::Utf8; }
     std::string toString(const ConstantPool &constant_pool) const override;
-    CJBP_INLINE const std::string &value() const { return this->value_; }
+    CJBP_INLINE std::string_view value() const { return this->value_; }
 
 private:
-    std::string value_;
+    std::string_view value_;
 };
 
 class ConstantPool::IntegerEntry : public Entry {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, std::unique_ptr<Entry> &out);
+    CJBP_INLINE static Result Read(InputStream &s, std::unique_ptr<Entry> &out);
 
     CJBP_INLINE explicit IntegerEntry(int32_t value) : value_(value) { }
     ~IntegerEntry() override = default;
@@ -55,7 +54,7 @@ private:
 
 class ConstantPool::FloatEntry : public Entry {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, std::unique_ptr<Entry> &out);
+    CJBP_INLINE static Result Read(InputStream &s, std::unique_ptr<Entry> &out);
 
     CJBP_INLINE explicit FloatEntry(float value) : value_(value) { }
     ~FloatEntry() override = default;
@@ -70,7 +69,7 @@ private:
 
 class ConstantPool::LongEntry : public Entry {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, std::unique_ptr<Entry> &out);
+    CJBP_INLINE static Result Read(InputStream &s, std::unique_ptr<Entry> &out);
 
     CJBP_INLINE explicit LongEntry(int64_t value) : value_(value) { }
     ~LongEntry() override = default;
@@ -85,7 +84,7 @@ private:
 
 class ConstantPool::DoubleEntry : public Entry {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, std::unique_ptr<Entry> &out);
+    CJBP_INLINE static Result Read(InputStream &s, std::unique_ptr<Entry> &out);
 
     CJBP_INLINE explicit DoubleEntry(double value) : value_(value) { }
     ~DoubleEntry() override = default;
@@ -100,7 +99,7 @@ private:
 
 class ConstantPool::ClassEntry : public Entry {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, std::unique_ptr<Entry> &out);
+    CJBP_INLINE static Result Read(InputStream &s, std::unique_ptr<Entry> &out);
 
     CJBP_INLINE explicit ClassEntry(uint16_t nameIndex) : nameIndex_(nameIndex) { }
     ~ClassEntry() override = default;
@@ -108,7 +107,7 @@ public:
     Tag tag() const override { return Tag::Class; }
     std::string toString(const ConstantPool &constant_pool) const override;
     CJBP_INLINE uint16_t nameIndex() const { return this->nameIndex_; }
-    CJBP_INLINE const std::string &fqnName() const { return this->fqnName_; }
+    CJBP_INLINE std::string_view fqnName() const { return this->fqnName_; }
 
     Result PostParse(const ConstantPool &constant_pool) override;
 
@@ -119,7 +118,7 @@ private:
 
 class ConstantPool::StringEntry : public Entry {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, std::unique_ptr<Entry> &out);
+    CJBP_INLINE static Result Read(InputStream &s, std::unique_ptr<Entry> &out);
 
     CJBP_INLINE explicit StringEntry(uint16_t stringIndex) : stringIndex_(stringIndex) { }
     ~StringEntry() override = default;
@@ -136,7 +135,7 @@ private:
 
 class ConstantPool::FieldRefEntry : public Entry {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, std::unique_ptr<Entry> &out);
+    CJBP_INLINE static Result Read(InputStream &s, std::unique_ptr<Entry> &out);
 
     CJBP_INLINE explicit FieldRefEntry(uint16_t classIndex, uint16_t nameAndTypeIndex) :
         classIndex_(classIndex), nameAndTypeIndex_(nameAndTypeIndex) { }
@@ -158,7 +157,7 @@ private:
 
 class ConstantPool::MethodRefEntry : public Entry {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, std::unique_ptr<Entry> &out);
+    CJBP_INLINE static Result Read(InputStream &s, std::unique_ptr<Entry> &out);
 
     CJBP_INLINE explicit MethodRefEntry(uint16_t classIndex, uint16_t nameAndTypeIndex) :
         classIndex_(classIndex), nameAndTypeIndex_(nameAndTypeIndex) { }
@@ -180,7 +179,7 @@ private:
 
 class ConstantPool::InterfaceMethodRefEntry : public Entry {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, std::unique_ptr<Entry> &out);
+    CJBP_INLINE static Result Read(InputStream &s, std::unique_ptr<Entry> &out);
 
     CJBP_INLINE explicit InterfaceMethodRefEntry(uint16_t classIndex, uint16_t nameAndTypeIndex) :
         classIndex_(classIndex), nameAndTypeIndex_(nameAndTypeIndex) { }
@@ -202,7 +201,7 @@ private:
 
 class ConstantPool::NameAndTypeEntry : public Entry {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, std::unique_ptr<Entry> &out);
+    CJBP_INLINE static Result Read(InputStream &s, std::unique_ptr<Entry> &out);
 
     CJBP_INLINE explicit NameAndTypeEntry(uint16_t nameIndex, uint16_t descriptorIndex) : nameIndex_(nameIndex), descriptorIndex_(descriptorIndex) { }
     ~NameAndTypeEntry() override = default;
@@ -221,7 +220,7 @@ private:
 
 class ConstantPool::MethodHandleEntry : public Entry {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, std::unique_ptr<Entry> &out);
+    CJBP_INLINE static Result Read(InputStream &s, std::unique_ptr<Entry> &out);
 
     CJBP_INLINE explicit MethodHandleEntry(uint8_t referenceKind, uint16_t referenceIndex) :
         referenceKind_(referenceKind), referenceIndex_(referenceIndex) { }
@@ -241,7 +240,7 @@ private:
 
 class ConstantPool::MethodTypeEntry : public Entry {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, std::unique_ptr<Entry> &out);
+    CJBP_INLINE static Result Read(InputStream &s, std::unique_ptr<Entry> &out);
 
     CJBP_INLINE explicit MethodTypeEntry(uint16_t descriptorIndex) : descriptorIndex_(descriptorIndex) { }
     ~MethodTypeEntry() override = default;
@@ -258,7 +257,7 @@ private:
 
 class ConstantPool::InvokeDynamicEntry : public Entry {
 public:
-    CJBP_INLINE static Result Read(std::istream &s, std::unique_ptr<Entry> &out);
+    CJBP_INLINE static Result Read(InputStream &s, std::unique_ptr<Entry> &out);
 
     CJBP_INLINE explicit InvokeDynamicEntry(uint16_t bootstrapMethodAttrIndex, uint16_t nameAndTypeIndex) :
         bootstrapMethodAttrIndex_(bootstrapMethodAttrIndex), nameAndTypeIndex_(nameAndTypeIndex) { }
@@ -291,7 +290,7 @@ Result ConstantPool::ClassEntry::PostParse(const ConstantPool &constant_pool) {
     if (!constant_pool.IsValidEntry(this->nameIndex_, Tag::Utf8))
         return Result::kErrCorrupt;
 
-    std::string name = constant_pool.Utf8(this->nameIndex_);
+    std::string name(constant_pool.Utf8(this->nameIndex_));
     std::replace(name.begin(), name.end(), '/', '.');
     this->fqnName_ = std::move(name);
     return Result::kOk;
@@ -367,7 +366,10 @@ Result ConstantPool::InvokeDynamicEntry::PostParse(const ConstantPool &constant_
     return Result::kOk;
 }
 
-std::string ConstantPool::Utf8Entry::toString(const ConstantPool &) const { return "Utf8: \"" + escape(this->value_) + '"'; }
+std::string ConstantPool::Utf8Entry::toString(const ConstantPool &) const {
+    std::string s(value_);
+    return "Utf8: \"" + escape(s) + '"';
+}
 
 std::string ConstantPool::IntegerEntry::toString(const ConstantPool &) const { return "Integer: " + std::to_string(this->value_); }
 
@@ -380,157 +382,162 @@ std::string ConstantPool::DoubleEntry::toString(const ConstantPool &) const { re
 std::string ConstantPool::ClassEntry::toString(const ConstantPool &) const { return "Class: " + this->fqnName_; }
 
 std::string ConstantPool::StringEntry::toString(const ConstantPool &constant_pool) const {
-    return "String: \"" + escape(constant_pool.Utf8(this->stringIndex_)) + '"';
+    return "String: \"" + escape(std::string(constant_pool.Utf8(this->stringIndex_))) + '"';
 }
 
 std::string ConstantPool::FieldRefEntry::toString(const ConstantPool &constant_pool) const {
-    return "FieldRef: " + constant_pool.Class(this->classIndex_) + ' ' + constant_pool.Name(this->nameAndTypeIndex_) + ' ' +
-           constant_pool.Type(this->nameAndTypeIndex_);
+    return "FieldRef: " + std::string(constant_pool.Class(this->classIndex_)) + ' ' + std::string(constant_pool.Name(this->nameAndTypeIndex_)) + ' ' +
+           std::string(constant_pool.Type(this->nameAndTypeIndex_));
 }
 
 std::string ConstantPool::MethodRefEntry::toString(const ConstantPool &constant_pool) const {
-    return "MethodRef: " + constant_pool.Class(this->classIndex_) + ' ' + constant_pool.Name(this->nameAndTypeIndex_) + ' ' +
-           constant_pool.Type(this->nameAndTypeIndex_);
+    return "MethodRef: " + std::string(constant_pool.Class(this->classIndex_)) + ' ' + std::string(constant_pool.Name(this->nameAndTypeIndex_)) +
+           ' ' + std::string(constant_pool.Type(this->nameAndTypeIndex_));
 }
 
 std::string ConstantPool::InterfaceMethodRefEntry::toString(const ConstantPool &constant_pool) const {
-    return "InterfaceMethodRef: " + constant_pool.Class(this->classIndex_) + ' ' + constant_pool.Name(this->nameAndTypeIndex_) + ' ' +
-           constant_pool.Type(this->nameAndTypeIndex_);
+    return "InterfaceMethodRef: " + std::string(constant_pool.Class(this->classIndex_)) + ' ' +
+           std::string(constant_pool.Name(this->nameAndTypeIndex_)) + ' ' + std::string(constant_pool.Type(this->nameAndTypeIndex_));
 }
 
 std::string ConstantPool::NameAndTypeEntry::toString(const ConstantPool &constant_pool) const {
-    return "NameAndType: " + constant_pool.Utf8(this->nameIndex_) + ' ' + constant_pool.Utf8(this->descriptorIndex_);
+    return "NameAndType: " + std::string(constant_pool.Utf8(this->nameIndex_)) + ' ' + std::string(constant_pool.Utf8(this->descriptorIndex_));
 }
 
-std::string ConstantPool::MethodHandleEntry::toString(const ConstantPool &) const {
-    return "MethodHandle: " + std::to_string(this->referenceIndex_);
-}
+std::string ConstantPool::MethodHandleEntry::toString(const ConstantPool &) const { return "MethodHandle: " + std::to_string(this->referenceIndex_); }
 
 std::string ConstantPool::MethodTypeEntry::toString(const ConstantPool &constant_pool) const {
-    return "MethodType: " + constant_pool.Type(this->descriptorIndex_);
+    return "MethodType: " + std::string(constant_pool.Type(this->descriptorIndex_));
 }
 
 std::string ConstantPool::InvokeDynamicEntry::toString(const ConstantPool &constant_pool) const {
-    return "InvokeDynamic: " + std::to_string(this->bootstrapMethodAttrIndex_) + ' ' + constant_pool.Name(this->nameAndTypeIndex_) + ' ' +
-           constant_pool.Type(this->nameAndTypeIndex_);
+    return "InvokeDynamic: " + std::to_string(this->bootstrapMethodAttrIndex_) + ' ' + std::string(constant_pool.Name(this->nameAndTypeIndex_)) +
+           ' ' + std::string(constant_pool.Type(this->nameAndTypeIndex_));
 }
 
-CJBP_INLINE Result ConstantPool::Utf8Entry::Read(std::istream &s, std::unique_ptr<Entry> &out) {
+CJBP_INLINE Result ConstantPool::Utf8Entry::Read(InputStream &s, std::unique_ptr<Entry> &out) {
     uint16_t length;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, length));
-    std::string value;
-    value.reserve(length);
-    for (uint16_t i = 0; i < length; i++) {
-        char c;
-        CJBP_RET_IF_ERR(ReadBigEndian<char>(s, c));
-        value.push_back(c);
-    }
-    out = std::make_unique<Utf8Entry>(std::move(value));
+    CJBP_RET_IF_ERR(s.NextU2(length));
+    const u1 *data;
+    CJBP_RET_IF_ERR(s.NextBytes(length, data));
+    std::string_view view(reinterpret_cast<const char *>(data), length);
+    out = std::make_unique<Utf8Entry>(view);
     return Result::kOk;
 }
 
-CJBP_INLINE Result ConstantPool::IntegerEntry::Read(std::istream &s, std::unique_ptr<Entry> &out) {
-    int32_t val;
-    CJBP_RET_IF_ERR(ReadBigEndian<int32_t>(s, val));
-    out = std::make_unique<IntegerEntry>(val);
+CJBP_INLINE Result ConstantPool::IntegerEntry::Read(InputStream &s, std::unique_ptr<Entry> &out) {
+    u4 val;
+    CJBP_RET_IF_ERR(s.NextU4(val));
+    out = std::make_unique<IntegerEntry>(*reinterpret_cast<int32_t *>(&val));
     return Result::kOk;
 }
 
-CJBP_INLINE Result ConstantPool::FloatEntry::Read(std::istream &s, std::unique_ptr<Entry> &out) {
-    float val;
-    CJBP_RET_IF_ERR(ReadBigEndian<float>(s, val));
-    out = std::make_unique<FloatEntry>(val);
+CJBP_INLINE Result ConstantPool::FloatEntry::Read(InputStream &s, std::unique_ptr<Entry> &out) {
+    union {
+        u4 u32;
+        float f32;
+    };
+    CJBP_RET_IF_ERR(s.NextU4(u32));
+    out = std::make_unique<FloatEntry>(f32);
     return Result::kOk;
 }
 
-CJBP_INLINE Result ConstantPool::LongEntry::Read(std::istream &s, std::unique_ptr<Entry> &out) {
-    int64_t val;
-    CJBP_RET_IF_ERR(ReadBigEndian<int64_t>(s, val));
-    out = std::make_unique<LongEntry>(val);
+CJBP_INLINE Result ConstantPool::LongEntry::Read(InputStream &s, std::unique_ptr<Entry> &out) {
+    u4 low, high;
+    CJBP_RET_IF_ERR(s.NextU4(high));
+    CJBP_RET_IF_ERR(s.NextU4(low));
+    uint64_t val = static_cast<uint64_t>(high) << 32ULL | low;
+    out = std::make_unique<LongEntry>(*reinterpret_cast<int64_t *>(&val));
     return Result::kOk;
 }
 
-CJBP_INLINE Result ConstantPool::DoubleEntry::Read(std::istream &s, std::unique_ptr<Entry> &out) {
-    double val;
-    CJBP_RET_IF_ERR(ReadBigEndian<double>(s, val));
-    out = std::make_unique<DoubleEntry>(val);
+CJBP_INLINE Result ConstantPool::DoubleEntry::Read(InputStream &s, std::unique_ptr<Entry> &out) {
+    u4 low, high;
+    CJBP_RET_IF_ERR(s.NextU4(high));
+    CJBP_RET_IF_ERR(s.NextU4(low));
+    union {
+        uint64_t u64;
+        double f64;
+    };
+    u64 = static_cast<uint64_t>(high) << 32ULL | low;
+    out = std::make_unique<DoubleEntry>(f64);
     return Result::kOk;
 }
 
-CJBP_INLINE Result ConstantPool::ClassEntry::Read(std::istream &s, std::unique_ptr<Entry> &out) {
+CJBP_INLINE Result ConstantPool::ClassEntry::Read(InputStream &s, std::unique_ptr<Entry> &out) {
     uint16_t name_index;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, name_index));
+    CJBP_RET_IF_ERR(s.NextU2(name_index));
     out = std::make_unique<ClassEntry>(name_index);
     return Result::kOk;
 }
 
-CJBP_INLINE Result ConstantPool::StringEntry::Read(std::istream &s, std::unique_ptr<Entry> &out) {
+CJBP_INLINE Result ConstantPool::StringEntry::Read(InputStream &s, std::unique_ptr<Entry> &out) {
     uint16_t string_index;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, string_index));
+    CJBP_RET_IF_ERR(s.NextU2(string_index));
     out = std::make_unique<StringEntry>(string_index);
     return Result::kOk;
 }
 
-CJBP_INLINE Result ConstantPool::FieldRefEntry::Read(std::istream &s, std::unique_ptr<Entry> &out) {
+CJBP_INLINE Result ConstantPool::FieldRefEntry::Read(InputStream &s, std::unique_ptr<Entry> &out) {
     uint16_t classIndex, nameAndTypeIndex;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, classIndex));
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, nameAndTypeIndex));
+    CJBP_RET_IF_ERR(s.NextU2(classIndex));
+    CJBP_RET_IF_ERR(s.NextU2(nameAndTypeIndex));
     out = std::make_unique<FieldRefEntry>(classIndex, nameAndTypeIndex);
     return Result::kOk;
 }
 
-CJBP_INLINE Result ConstantPool::MethodRefEntry::Read(std::istream &s, std::unique_ptr<Entry> &out) {
+CJBP_INLINE Result ConstantPool::MethodRefEntry::Read(InputStream &s, std::unique_ptr<Entry> &out) {
     uint16_t classIndex, nameAndTypeIndex;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, classIndex));
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, nameAndTypeIndex));
+    CJBP_RET_IF_ERR(s.NextU2(classIndex));
+    CJBP_RET_IF_ERR(s.NextU2(nameAndTypeIndex));
     out = std::make_unique<MethodRefEntry>(classIndex, nameAndTypeIndex);
     return Result::kOk;
 }
 
-CJBP_INLINE Result ConstantPool::InterfaceMethodRefEntry::Read(std::istream &s, std::unique_ptr<Entry> &out) {
+CJBP_INLINE Result ConstantPool::InterfaceMethodRefEntry::Read(InputStream &s, std::unique_ptr<Entry> &out) {
     uint16_t classIndex, nameAndTypeIndex;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, classIndex));
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, nameAndTypeIndex));
+    CJBP_RET_IF_ERR(s.NextU2(classIndex));
+    CJBP_RET_IF_ERR(s.NextU2(nameAndTypeIndex));
     out = std::make_unique<InterfaceMethodRefEntry>(classIndex, nameAndTypeIndex);
     return Result::kOk;
 }
 
-CJBP_INLINE Result ConstantPool::NameAndTypeEntry::Read(std::istream &s, std::unique_ptr<Entry> &out) {
+CJBP_INLINE Result ConstantPool::NameAndTypeEntry::Read(InputStream &s, std::unique_ptr<Entry> &out) {
     uint16_t nameIndex, descriptorIndex;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, nameIndex));
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, descriptorIndex));
+    CJBP_RET_IF_ERR(s.NextU2(nameIndex));
+    CJBP_RET_IF_ERR(s.NextU2(descriptorIndex));
     out = std::make_unique<NameAndTypeEntry>(nameIndex, descriptorIndex);
     return Result::kOk;
 }
 
-CJBP_INLINE Result ConstantPool::MethodHandleEntry::Read(std::istream &s, std::unique_ptr<Entry> &out) {
+CJBP_INLINE Result ConstantPool::MethodHandleEntry::Read(InputStream &s, std::unique_ptr<Entry> &out) {
     uint8_t referenceKind;
     uint16_t referenceIndex;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint8_t>(s, referenceKind));
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, referenceIndex));
+    CJBP_RET_IF_ERR(s.NextU1(referenceKind));
+    CJBP_RET_IF_ERR(s.NextU2(referenceIndex));
     out = std::make_unique<MethodHandleEntry>(referenceKind, referenceIndex);
     return Result::kOk;
 }
 
-CJBP_INLINE Result ConstantPool::MethodTypeEntry::Read(std::istream &s, std::unique_ptr<Entry> &out) {
+CJBP_INLINE Result ConstantPool::MethodTypeEntry::Read(InputStream &s, std::unique_ptr<Entry> &out) {
     uint16_t descriptorIndex;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, descriptorIndex));
+    CJBP_RET_IF_ERR(s.NextU2(descriptorIndex));
     out = std::make_unique<MethodTypeEntry>(descriptorIndex);
     return Result::kOk;
 }
 
-CJBP_INLINE Result ConstantPool::InvokeDynamicEntry::Read(std::istream &s, std::unique_ptr<Entry> &out) {
+CJBP_INLINE Result ConstantPool::InvokeDynamicEntry::Read(InputStream &s, std::unique_ptr<Entry> &out) {
     uint16_t bootstrapMethodAttrIndex, nameAndTypeIndex;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, bootstrapMethodAttrIndex));
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, nameAndTypeIndex));
+    CJBP_RET_IF_ERR(s.NextU2(bootstrapMethodAttrIndex));
+    CJBP_RET_IF_ERR(s.NextU2(nameAndTypeIndex));
     out = std::make_unique<InvokeDynamicEntry>(bootstrapMethodAttrIndex, nameAndTypeIndex);
     return Result::kOk;
 }
 
-CJBP_INLINE Result ConstantPool::Entry::Read(std::istream &s, std::unique_ptr<Entry> &out) {
-    Tag tag;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint8_t>(s, reinterpret_cast<uint8_t &>(tag)));
-    switch (tag) {
+CJBP_INLINE Result ConstantPool::Entry::Read(InputStream &s, std::unique_ptr<Entry> &out) {
+    u1 tag;
+    CJBP_RET_IF_ERR(s.NextU1(tag));
+    switch (static_cast<Tag>(tag)) {
         case Tag::Utf8: return Utf8Entry::Read(s, out);
         case Tag::Integer: return IntegerEntry::Read(s, out);
         case Tag::Float: return FloatEntry::Read(s, out);
@@ -549,9 +556,9 @@ CJBP_INLINE Result ConstantPool::Entry::Read(std::istream &s, std::unique_ptr<En
     }
 }
 
-Result ConstantPool::Read(std::istream &s, std::unique_ptr<ConstantPool> &out) {
+Result ConstantPool::Read(InputStream &s, std::unique_ptr<ConstantPool> &out) {
     uint16_t count;
-    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, count));
+    CJBP_RET_IF_ERR(s.NextU2(count));
     if (count == 0)
         return Result::kErrCorrupt;
 
@@ -586,7 +593,7 @@ ConstantPool::Tag ConstantPool::GetTag(uint16_t index) const {
     return this->entries_[index - 1]->tag();
 }
 
-const std::string &ConstantPool::Utf8(uint16_t index) const { return static_cast<const Utf8Entry &>(this->operator[](index)).value(); }
+std::string_view ConstantPool::Utf8(uint16_t index) const { return static_cast<const Utf8Entry &>(this->operator[](index)).value(); }
 
 int32_t ConstantPool::Integer(uint16_t index) const { return static_cast<const IntegerEntry &>(this->operator[](index)).value(); }
 
@@ -596,25 +603,25 @@ int64_t ConstantPool::Long(uint16_t index) const { return static_cast<const Long
 
 double ConstantPool::Double(uint16_t index) const { return static_cast<const DoubleEntry &>(this->operator[](index)).value(); }
 
-const std::string &ConstantPool::ClassRaw(uint16_t index) const {
+std::string_view ConstantPool::ClassRaw(uint16_t index) const {
     return this->Utf8(static_cast<const ClassEntry &>(this->operator[](index)).nameIndex());
 }
 
-const std::string &ConstantPool::Class(uint16_t index) const { return static_cast<const ClassEntry &>(this->operator[](index)).fqnName(); }
+std::string_view ConstantPool::Class(uint16_t index) const { return static_cast<const ClassEntry &>(this->operator[](index)).fqnName(); }
 
-const std::string &ConstantPool::String(uint16_t index) const {
+std::string_view ConstantPool::String(uint16_t index) const {
     return this->Utf8(static_cast<const StringEntry &>(this->operator[](index)).stringIndex());
 }
 
-const std::string &ConstantPool::FieldRefClass(uint16_t index) const {
+std::string_view ConstantPool::FieldRefClass(uint16_t index) const {
     return this->Class(static_cast<const FieldRefEntry &>(this->operator[](index)).classIndex());
 }
 
-const std::string &ConstantPool::FieldRefName(uint16_t index) const {
+std::string_view ConstantPool::FieldRefName(uint16_t index) const {
     return this->Name(static_cast<const FieldRefEntry &>(this->operator[](index)).nameAndTypeIndex());
 }
 
-const std::string &ConstantPool::FieldRefType(uint16_t index) const {
+std::string_view ConstantPool::FieldRefType(uint16_t index) const {
     return this->Type(static_cast<const FieldRefEntry &>(this->operator[](index)).nameAndTypeIndex());
 }
 
@@ -622,15 +629,15 @@ const Descriptor &ConstantPool::FieldRefDesc(uint16_t index) const {
     return static_cast<const FieldRefEntry &>(this->operator[](index)).descriptor();
 }
 
-const std::string &ConstantPool::MethodRefClass(uint16_t index) const {
+std::string_view ConstantPool::MethodRefClass(uint16_t index) const {
     return this->Class(static_cast<const MethodRefEntry &>(this->operator[](index)).classIndex());
 }
 
-const std::string &ConstantPool::MethodRefName(uint16_t index) const {
+std::string_view ConstantPool::MethodRefName(uint16_t index) const {
     return this->Name(static_cast<const MethodRefEntry &>(this->operator[](index)).nameAndTypeIndex());
 }
 
-const std::string &ConstantPool::MethodRefType(uint16_t index) const {
+std::string_view ConstantPool::MethodRefType(uint16_t index) const {
     return this->Type(static_cast<const MethodRefEntry &>(this->operator[](index)).nameAndTypeIndex());
 }
 
@@ -638,28 +645,20 @@ const MethodDescriptor &ConstantPool::MethodRefDesc(uint16_t index) const {
     return static_cast<const MethodRefEntry &>(this->operator[](index)).descriptor();
 }
 
-const std::string &ConstantPool::InterfaceMethodRefClass(uint16_t index) const {
+std::string_view ConstantPool::InterfaceMethodRefClass(uint16_t index) const {
     return this->Class(static_cast<const InterfaceMethodRefEntry &>(this->operator[](index)).classIndex());
 }
 
-const std::string &ConstantPool::InterfaceMethodRefName(uint16_t index) const {
+std::string_view ConstantPool::InterfaceMethodRefName(uint16_t index) const {
     return this->Name(static_cast<const InterfaceMethodRefEntry &>(this->operator[](index)).nameAndTypeIndex());
 }
 
-const std::string &ConstantPool::InterfaceMethodRefType(uint16_t index) const {
+std::string_view ConstantPool::InterfaceMethodRefType(uint16_t index) const {
     return this->Type(static_cast<const InterfaceMethodRefEntry &>(this->operator[](index)).nameAndTypeIndex());
 }
 
 const MethodDescriptor &ConstantPool::InterfaceMethodRefDesc(uint16_t index) const {
     return static_cast<const InterfaceMethodRefEntry &>(this->operator[](index)).descriptor();
-}
-
-const std::string &ConstantPool::Name(uint16_t index) const {
-    return this->Utf8(static_cast<const NameAndTypeEntry &>(this->operator[](index)).nameIndex());
-}
-
-const std::string &ConstantPool::Type(uint16_t index) const {
-    return this->Utf8(static_cast<const NameAndTypeEntry &>(this->operator[](index)).descriptorIndex());
 }
 
 std::string ConstantPool::ToString() const {
@@ -675,6 +674,14 @@ std::string ConstantPool::ToString() const {
     }
     result = "Constant pool:\n" + indent(result, 1);
     return result;
+}
+
+std::string_view ConstantPool::Name(uint16_t index) const {
+    return this->Utf8(static_cast<const NameAndTypeEntry &>(this->operator[](index)).nameIndex());
+}
+
+std::string_view ConstantPool::Type(uint16_t index) const {
+    return this->Utf8(static_cast<const NameAndTypeEntry &>(this->operator[](index)).descriptorIndex());
 }
 
 }  // namespace cjbp
