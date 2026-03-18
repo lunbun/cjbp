@@ -19,7 +19,7 @@ constexpr uint8_t OpcodeWidth[] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 
 } // namespace
 
-uint32_t CodeIterator::next() {
+uint32_t CodeIterator::Next() {
     if (this->position_ >= this->size_) throw std::out_of_range("CodeIterator::next: End of code");
 
     uint32_t result = this->position_;
@@ -28,12 +28,12 @@ uint32_t CodeIterator::next() {
     if (width == 0) {
         if (opcode == Opcode::TableSwitch) {
             uint32_t paddedIndex = (result + 4) & ~0x3;
-            uint32_t low = this->read<uint32_t>(paddedIndex + 4);
-            uint32_t high = this->read<uint32_t>(paddedIndex + 8);
+            uint32_t low = this->Read<uint32_t>(paddedIndex + 4);
+            uint32_t high = this->Read<uint32_t>(paddedIndex + 8);
             this->position_ = paddedIndex + 12 + (high - low + 1) * 4;
         } else if (opcode == Opcode::LookupSwitch) {
             uint32_t paddedIndex = (result + 4) & ~0x3;
-            uint32_t npairs = this->read<uint32_t>(paddedIndex + 4);
+            uint32_t npairs = this->Read<uint32_t>(paddedIndex + 4);
             this->position_ = paddedIndex + 8 + npairs * 8;
         } else {
             throw std::runtime_error("CodeIterator::next: Unimplemented opcode");
@@ -45,7 +45,7 @@ uint32_t CodeIterator::next() {
     return result;
 }
 
-std::string CodeIterator::toString(uint32_t index) const {
+std::string CodeIterator::ToString(uint32_t index) const {
     uint8_t opcode = this->code_[index];
     switch (opcode) {
         case Opcode::Nop: return "nop";
@@ -65,10 +65,10 @@ std::string CodeIterator::toString(uint32_t index) const {
         case Opcode::DConst0: return "dconst_0";
         case Opcode::DConst1: return "dconst_1";
         case Opcode::BiPush: return "bipush " + std::to_string(this->code_[index + 1]);
-        case Opcode::SiPush: return "sipush " + std::to_string(this->read<uint16_t>(index + 1));
+        case Opcode::SiPush: return "sipush " + std::to_string(this->Read<uint16_t>(index + 1));
         case Opcode::Ldc: return "ldc [" + std::to_string(this->code_[index + 1]) + ']';
-        case Opcode::LdcW: return "ldc_w [" + std::to_string(this->read<uint16_t>(index + 1)) + ']';
-        case Opcode::Ldc2W: return "ldc2_w [" + std::to_string(this->read<uint16_t>(index + 1)) + ']';
+        case Opcode::LdcW: return "ldc_w [" + std::to_string(this->Read<uint16_t>(index + 1)) + ']';
+        case Opcode::Ldc2W: return "ldc2_w [" + std::to_string(this->Read<uint16_t>(index + 1)) + ']';
         case Opcode::ILoad: return "iload " + std::to_string(this->code_[index + 1]);
         case Opcode::LLoad: return "lload " + std::to_string(this->code_[index + 1]);
         case Opcode::FLoad: return "fload " + std::to_string(this->code_[index + 1]);
@@ -201,31 +201,31 @@ std::string CodeIterator::toString(uint32_t index) const {
         case Opcode::FCmpG: return "fcmpg";
         case Opcode::DCmpL: return "dcmpl";
         case Opcode::DCmpG: return "dcmpg";
-        case Opcode::IfEq: return "ifeq @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::IfNe: return "ifne @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::IfLt: return "iflt @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::IfGe: return "ifge @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::IfGt: return "ifgt @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::IfLe: return "ifle @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::IfICmpEq: return "if_icmpeq @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::IfICmpNe: return "if_icmpne @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::IfICmpLt: return "if_icmplt @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::IfICmpGe: return "if_icmpge @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::IfICmpGt: return "if_icmpgt @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::IfICmpLe: return "if_icmple @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::IfACmpEq: return "if_acmpeq @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::IfACmpNe: return "if_acmpne @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::Goto: return "goto @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::Jsr: return "jsr @" + std::to_string(index + this->read<int16_t>(index + 1));
+        case Opcode::IfEq: return "ifeq @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::IfNe: return "ifne @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::IfLt: return "iflt @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::IfGe: return "ifge @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::IfGt: return "ifgt @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::IfLe: return "ifle @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::IfICmpEq: return "if_icmpeq @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::IfICmpNe: return "if_icmpne @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::IfICmpLt: return "if_icmplt @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::IfICmpGe: return "if_icmpge @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::IfICmpGt: return "if_icmpgt @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::IfICmpLe: return "if_icmple @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::IfACmpEq: return "if_acmpeq @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::IfACmpNe: return "if_acmpne @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::Goto: return "goto @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::Jsr: return "jsr @" + std::to_string(index + this->Read<int16_t>(index + 1));
         case Opcode::Ret: return "ret " + std::to_string(this->code_[index + 1]);
         case Opcode::TableSwitch: {
             uint32_t paddedIndex = (index + 4) & ~3;
-            uint32_t defaultAddress = index + this->read<int32_t>(paddedIndex);
-            uint32_t low = this->read<int32_t>(paddedIndex + 4);
-            uint32_t high = this->read<int32_t>(paddedIndex + 8);
+            uint32_t defaultAddress = index + this->Read<int32_t>(paddedIndex);
+            uint32_t low = this->Read<int32_t>(paddedIndex + 4);
+            uint32_t high = this->Read<int32_t>(paddedIndex + 8);
             std::string result = "tableswitch " + std::to_string(low) + " to " + std::to_string(high) + " default @" + std::to_string(defaultAddress);
             for (uint32_t i = 0; i < high - low + 1; i++) {
-                uint32_t address = index + this->read<int32_t>(paddedIndex + 12 + i * 4);
+                uint32_t address = index + this->Read<int32_t>(paddedIndex + 12 + i * 4);
                 result += '\n';
                 result += indent(std::to_string(low + i) + ": @" + std::to_string(address), 1);
             }
@@ -233,13 +233,13 @@ std::string CodeIterator::toString(uint32_t index) const {
         }
         case Opcode::LookupSwitch: {
             uint32_t paddedIndex = (index + 4) & ~3;
-            uint32_t defaultAddress = index + this->read<int32_t>(paddedIndex);
-            uint32_t npairs = this->read<int32_t>(paddedIndex + 4);
+            uint32_t defaultAddress = index + this->Read<int32_t>(paddedIndex);
+            uint32_t npairs = this->Read<int32_t>(paddedIndex + 4);
             std::string result = "lookupswitch default @" + std::to_string(defaultAddress);
             for (uint32_t i = 0; i < npairs; i++) {
                 result += '\n';
-                int32_t match = this->read<int32_t>(paddedIndex + 8 + i * 8);
-                uint32_t address = index + this->read<int32_t>(paddedIndex + 12 + i * 8);
+                int32_t match = this->Read<int32_t>(paddedIndex + 8 + i * 8);
+                uint32_t address = index + this->Read<int32_t>(paddedIndex + 12 + i * 8);
                 result += indent(std::to_string(match) + ": @" + std::to_string(address), 1);
             }
             return result;
@@ -250,32 +250,32 @@ std::string CodeIterator::toString(uint32_t index) const {
         case Opcode::DReturn: return "dreturn";
         case Opcode::AReturn: return "areturn";
         case Opcode::Return: return "return";
-        case Opcode::GetStatic: return "getstatic [" + std::to_string(this->read<uint16_t>(index + 1)) + ']';
-        case Opcode::PutStatic: return "putstatic [" + std::to_string(this->read<uint16_t>(index + 1)) + ']';
-        case Opcode::GetField: return "getfield [" + std::to_string(this->read<uint16_t>(index + 1)) + ']';
-        case Opcode::PutField: return "putfield [" + std::to_string(this->read<uint16_t>(index + 1)) + ']';
-        case Opcode::InvokeVirtual: return "invokevirtual [" + std::to_string(this->read<uint16_t>(index + 1)) + ']';
-        case Opcode::InvokeSpecial: return "invokespecial [" + std::to_string(this->read<uint16_t>(index + 1)) + ']';
-        case Opcode::InvokeStatic: return "invokestatic [" + std::to_string(this->read<uint16_t>(index + 1)) + ']';
-        case Opcode::InvokeInterface: return "invokeinterface [" + std::to_string(this->read<uint16_t>(index + 1)) + ']';
-        case Opcode::InvokeDynamic: return "invokedynamic [" + std::to_string(this->read<uint16_t>(index + 1)) + ']';
-        case Opcode::New: return "new [" + std::to_string(this->read<uint16_t>(index + 1)) + ']';
+        case Opcode::GetStatic: return "getstatic [" + std::to_string(this->Read<uint16_t>(index + 1)) + ']';
+        case Opcode::PutStatic: return "putstatic [" + std::to_string(this->Read<uint16_t>(index + 1)) + ']';
+        case Opcode::GetField: return "getfield [" + std::to_string(this->Read<uint16_t>(index + 1)) + ']';
+        case Opcode::PutField: return "putfield [" + std::to_string(this->Read<uint16_t>(index + 1)) + ']';
+        case Opcode::InvokeVirtual: return "invokevirtual [" + std::to_string(this->Read<uint16_t>(index + 1)) + ']';
+        case Opcode::InvokeSpecial: return "invokespecial [" + std::to_string(this->Read<uint16_t>(index + 1)) + ']';
+        case Opcode::InvokeStatic: return "invokestatic [" + std::to_string(this->Read<uint16_t>(index + 1)) + ']';
+        case Opcode::InvokeInterface: return "invokeinterface [" + std::to_string(this->Read<uint16_t>(index + 1)) + ']';
+        case Opcode::InvokeDynamic: return "invokedynamic [" + std::to_string(this->Read<uint16_t>(index + 1)) + ']';
+        case Opcode::New: return "new [" + std::to_string(this->Read<uint16_t>(index + 1)) + ']';
         case Opcode::NewArray:
-            return "newarray " + Descriptor(Descriptor::fromNewArray(static_cast<NewArrayType>(this->read<uint8_t>(index + 1)))).toString() + "[]";
-        case Opcode::ANewArray: return "anewarray [" + std::to_string(this->read<uint16_t>(index + 1)) + ']';
+            return "newarray " + Descriptor(Descriptor::FromNewArray(static_cast<NewArrayType>(this->Read<uint8_t>(index + 1)))).ToString() + "[]";
+        case Opcode::ANewArray: return "anewarray [" + std::to_string(this->Read<uint16_t>(index + 1)) + ']';
         case Opcode::ArrayLength: return "arraylength";
         case Opcode::AThrow: return "athrow";
-        case Opcode::CheckCast: return "checkcast [" + std::to_string(this->read<uint16_t>(index + 1)) + ']';
-        case Opcode::InstanceOf: return "instanceof [" + std::to_string(this->read<uint16_t>(index + 1)) + ']';
+        case Opcode::CheckCast: return "checkcast [" + std::to_string(this->Read<uint16_t>(index + 1)) + ']';
+        case Opcode::InstanceOf: return "instanceof [" + std::to_string(this->Read<uint16_t>(index + 1)) + ']';
         case Opcode::MonitorEnter: return "monitorenter";
         case Opcode::MonitorExit: return "monitorexit";
         case Opcode::Wide: return "wide";
         case Opcode::MultiANewArray:
-            return "multianewarray [" + std::to_string(this->read<uint16_t>(index + 1)) + "] " + std::to_string(this->code_[index + 3]);
-        case Opcode::IfNull: return "ifnull @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::IfNonNull: return "ifnonnull @" + std::to_string(index + this->read<int16_t>(index + 1));
-        case Opcode::GotoW: return "gotow @" + std::to_string(index + this->read<int32_t>(index + 1));
-        case Opcode::JsrW: return "jsw @" + std::to_string(index + this->read<int32_t>(index + 1));
+            return "multianewarray [" + std::to_string(this->Read<uint16_t>(index + 1)) + "] " + std::to_string(this->code_[index + 3]);
+        case Opcode::IfNull: return "ifnull @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::IfNonNull: return "ifnonnull @" + std::to_string(index + this->Read<int16_t>(index + 1));
+        case Opcode::GotoW: return "gotow @" + std::to_string(index + this->Read<int32_t>(index + 1));
+        case Opcode::JsrW: return "jsw @" + std::to_string(index + this->Read<int32_t>(index + 1));
         case Opcode::Breakpoint: return "breakpoint";
         case Opcode::ImpDep1: return "impdep1";
         case Opcode::ImpDep2: return "impdep2";

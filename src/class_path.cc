@@ -9,9 +9,9 @@
 
 namespace cjbp {
 
-std::shared_ptr<std::istream> CompositeClassPath::findClass(const std::string &name) {
-    for (auto &classPath : this->classPaths_) {
-        std::shared_ptr<std::istream> stream = classPath->findClass(name);
+std::shared_ptr<std::istream> CompositeClassPath::LookupClass(const std::string &name) {
+    for (auto &classPath : this->class_paths_) {
+        std::shared_ptr<std::istream> stream = classPath->LookupClass(name);
         if (stream != nullptr) return stream;
     }
     return nullptr;
@@ -20,11 +20,11 @@ std::shared_ptr<std::istream> CompositeClassPath::findClass(const std::string &n
 
 
 FileClassPath::FileClassPath(std::string name, std::string path) : name_(std::move(name)), path_(std::move(path)) {
-    this->isValid_ = std::filesystem::exists(path_) && std::filesystem::is_regular_file(path_);
+    this->is_valid_ = std::filesystem::exists(path_) && std::filesystem::is_regular_file(path_);
 }
 
-std::shared_ptr<std::istream> FileClassPath::findClass(const std::string &name) {
-    if (!this->isValid_ || this->name_ != name) return nullptr;
+std::shared_ptr<std::istream> FileClassPath::LookupClass(const std::string &name) {
+    if (!this->is_valid_ || this->name_ != name) return nullptr;
 
     return std::make_shared<std::ifstream>(this->path_, std::ios::binary);
 }
@@ -35,7 +35,7 @@ DirectoryClassPath::DirectoryClassPath(std::string path) : path_(std::move(path)
     if (!this->path_.empty() && this->path_.back() != '/') this->path_ += '/';
 }
 
-std::shared_ptr<std::istream> DirectoryClassPath::findClass(const std::string &name) {
+std::shared_ptr<std::istream> DirectoryClassPath::LookupClass(const std::string &name) {
     std::string path = name;
     std::replace(path.begin(), path.end(), '.', '/');
     path = this->path_ + path + ".class";
@@ -87,7 +87,7 @@ JarClassPath::~JarClassPath() {
     if (this->zip_ != nullptr) zip_close(this->zip_);
 }
 
-std::shared_ptr<std::istream> JarClassPath::findClass(const std::string &name) {
+std::shared_ptr<std::istream> JarClassPath::LookupClass(const std::string &name) {
     std::string path = name;
     std::replace(path.begin(), path.end(), '.', '/');
     path += ".class";

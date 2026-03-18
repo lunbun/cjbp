@@ -4,7 +4,7 @@
 
 namespace cjbp {
 
-Descriptor Descriptor::read(std::istream &s) {
+Descriptor Descriptor::Read(std::istream &s) {
     uint8_t arrayDimensions = 0;
     while (s.peek() == '[') {
         arrayDimensions++;
@@ -43,7 +43,7 @@ Descriptor Descriptor::read(std::istream &s) {
     }
 }
 
-std::string Descriptor::toString() const {
+std::string Descriptor::ToString() const {
     std::string result;
     switch (this->type_) {
         case Type::Byte: result = "byte"; break;
@@ -55,9 +55,9 @@ std::string Descriptor::toString() const {
         case Type::Short: result = "short"; break;
         case Type::Boolean: result = "boolean"; break;
         case Type::Void: result = "void"; break;
-        case Type::Object: result = this->className_.value(); break;
+        case Type::Object: result = this->class_name_.value(); break;
     }
-    for (uint8_t i = 0; i < this->arrayDimensions_; i++) {
+    for (uint8_t i = 0; i < this->array_dimensions_; i++) {
         result += "[]";
     }
     return result;
@@ -65,31 +65,31 @@ std::string Descriptor::toString() const {
 
 
 
-MethodDescriptor MethodDescriptor::read(std::istream &s) {
+MethodDescriptor MethodDescriptor::Read(std::istream &s) {
     if (s.get() != '(' || s.fail()) throw CorruptClassFile("Failed to read method descriptor");
 
     std::vector<Descriptor> parameters;
     uint32_t formalParamSize = 0;
     while (s.peek() != ')') {
         if (s.fail()) throw CorruptClassFile("Failed to read method descriptor");
-        Descriptor d = Descriptor::read(s);
-        formalParamSize += d.formalSize();
+        Descriptor d = Descriptor::Read(s);
+        formalParamSize += d.FormalSize();
         parameters.push_back(std::move(d));
     }
     s.get(); // Consume the ')'
     if (s.fail()) throw CorruptClassFile("Failed to read method descriptor");
 
-    Descriptor returnType = Descriptor::read(s);
+    Descriptor returnType = Descriptor::Read(s);
     return { std::move(parameters), formalParamSize, std::move(returnType) };
 }
 
-std::string MethodDescriptor::toString() const {
+std::string MethodDescriptor::ToString() const {
     std::string result = "(";
     for (size_t i = 0; i < this->parameters_.size(); i++) {
-        result += this->parameters_[i].toString();
+        result += this->parameters_[i].ToString();
         if (i != this->parameters_.size() - 1) result += ", ";
     }
-    result += ") -> " + this->returnType_.toString();
+    result += ") -> " + this->return_type_.ToString();
     return result;
 }
 

@@ -29,7 +29,7 @@ public:
      *
      * @param name The fully-qualified class name (e.g. "java.lang.String").
      */
-    virtual std::shared_ptr<std::istream> findClass(const std::string &name) = 0;
+    virtual std::shared_ptr<std::istream> LookupClass(const std::string &name) = 0;
 
 protected:
     ClassPath() = default;
@@ -40,13 +40,13 @@ protected:
  */
 class CompositeClassPath : public ClassPath {
 public:
-    explicit CompositeClassPath(std::vector<std::shared_ptr<ClassPath>> classPaths) : classPaths_(std::move(classPaths)) { }
+    explicit CompositeClassPath(std::vector<std::shared_ptr<ClassPath>> class_paths) : class_paths_(std::move(class_paths)) { }
     ~CompositeClassPath() noexcept override = default;
 
-    std::shared_ptr<std::istream> findClass(const std::string &name) override;
+    std::shared_ptr<std::istream> LookupClass(const std::string &name) override;
 
 private:
-    std::vector<std::shared_ptr<ClassPath>> classPaths_;
+    std::vector<std::shared_ptr<ClassPath>> class_paths_;
 };
 
 /**
@@ -57,10 +57,10 @@ public:
     FileClassPath(std::string name, std::string path);
     ~FileClassPath() noexcept override = default;
 
-    std::shared_ptr<std::istream> findClass(const std::string &name) override;
+    std::shared_ptr<std::istream> LookupClass(const std::string &name) override;
 
 private:
-    bool isValid_;
+    bool is_valid_;
     std::string name_, path_;
 };
 
@@ -72,7 +72,7 @@ public:
     explicit DirectoryClassPath(std::string path);
     ~DirectoryClassPath() noexcept override = default;
 
-    std::shared_ptr<std::istream> findClass(const std::string &name) override;
+    std::shared_ptr<std::istream> LookupClass(const std::string &name) override;
 
 private:
     std::string path_;
@@ -88,7 +88,7 @@ public:
     explicit JarClassPath(const std::string &path);
     ~JarClassPath() noexcept override;
 
-    std::shared_ptr<std::istream> findClass(const std::string &name) override;
+    std::shared_ptr<std::istream> LookupClass(const std::string &name) override;
 
 private:
     zip_t *zip_;

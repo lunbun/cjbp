@@ -276,7 +276,7 @@ private:
     uint16_t nameAndTypeIndex_;
 };
 
-CJBP_INLINE bool ConstantPool::isValidEntry(uint16_t index, Tag tag) const {
+CJBP_INLINE bool ConstantPool::IsValidEntry(uint16_t index, Tag tag) const {
     if (index == 0 || index >= this->entries_.size() + 1) {
         return false;
     }
@@ -288,57 +288,57 @@ CJBP_INLINE bool ConstantPool::isValidEntry(uint16_t index, Tag tag) const {
 CJBP_INLINE const ConstantPool::Entry &ConstantPool::operator[](uint16_t index) const { return *this->entries_[index - 1]; }
 
 void ConstantPool::ClassEntry::postParse(const ConstantPool &constantPool) {
-    if (!constantPool.isValidEntry(this->nameIndex_, Tag::Utf8)) throw CorruptClassFile("Invalid class name index");
+    if (!constantPool.IsValidEntry(this->nameIndex_, Tag::Utf8)) throw CorruptClassFile("Invalid class name index");
 
-    std::string name = constantPool.utf8(this->nameIndex_);
+    std::string name = constantPool.Utf8(this->nameIndex_);
     std::replace(name.begin(), name.end(), '/', '.');
     this->fqnName_ = std::move(name);
 }
 
 void ConstantPool::StringEntry::postParse(const ConstantPool &constantPool) {
-    if (!constantPool.isValidEntry(this->stringIndex_, Tag::Utf8)) throw CorruptClassFile("Invalid string index");
+    if (!constantPool.IsValidEntry(this->stringIndex_, Tag::Utf8)) throw CorruptClassFile("Invalid string index");
 }
 
 void ConstantPool::FieldRefEntry::postParse(const ConstantPool &constantPool) {
-    if (!constantPool.isValidEntry(this->classIndex_, Tag::Class)) throw CorruptClassFile("Invalid field ref class index");
-    if (!constantPool.isValidEntry(this->nameAndTypeIndex_, Tag::NameAndType)) throw CorruptClassFile("Invalid field ref name and type index");
-    this->descriptor_ = Descriptor::read(constantPool.type(this->nameAndTypeIndex_));
+    if (!constantPool.IsValidEntry(this->classIndex_, Tag::Class)) throw CorruptClassFile("Invalid field ref class index");
+    if (!constantPool.IsValidEntry(this->nameAndTypeIndex_, Tag::NameAndType)) throw CorruptClassFile("Invalid field ref name and type index");
+    this->descriptor_ = Descriptor::Read(constantPool.Type(this->nameAndTypeIndex_));
 }
 
 void ConstantPool::MethodRefEntry::postParse(const ConstantPool &constantPool) {
-    if (!constantPool.isValidEntry(this->classIndex_, Tag::Class)) throw CorruptClassFile("Invalid method ref class index");
-    if (!constantPool.isValidEntry(this->nameAndTypeIndex_, Tag::NameAndType)) throw CorruptClassFile("Invalid method ref name and type index");
-    this->descriptor_ = MethodDescriptor::read(constantPool.type(this->nameAndTypeIndex_));
+    if (!constantPool.IsValidEntry(this->classIndex_, Tag::Class)) throw CorruptClassFile("Invalid method ref class index");
+    if (!constantPool.IsValidEntry(this->nameAndTypeIndex_, Tag::NameAndType)) throw CorruptClassFile("Invalid method ref name and type index");
+    this->descriptor_ = MethodDescriptor::Read(constantPool.Type(this->nameAndTypeIndex_));
 }
 
 void ConstantPool::InterfaceMethodRefEntry::postParse(const ConstantPool &constantPool) {
-    if (!constantPool.isValidEntry(this->classIndex_, Tag::Class)) throw CorruptClassFile("Invalid interface method ref class index");
-    if (!constantPool.isValidEntry(this->nameAndTypeIndex_, Tag::NameAndType))
+    if (!constantPool.IsValidEntry(this->classIndex_, Tag::Class)) throw CorruptClassFile("Invalid interface method ref class index");
+    if (!constantPool.IsValidEntry(this->nameAndTypeIndex_, Tag::NameAndType))
         throw CorruptClassFile("Invalid interface method ref name and type index");
-    this->descriptor_ = MethodDescriptor::read(constantPool.type(this->nameAndTypeIndex_));
+    this->descriptor_ = MethodDescriptor::Read(constantPool.Type(this->nameAndTypeIndex_));
 }
 
 void ConstantPool::NameAndTypeEntry::postParse(const ConstantPool &constantPool) {
-    if (!constantPool.isValidEntry(this->nameIndex_, Tag::Utf8)) throw CorruptClassFile("Invalid name and type name index");
-    if (!constantPool.isValidEntry(this->descriptorIndex_, Tag::Utf8)) throw CorruptClassFile("Invalid name and type descriptor index");
+    if (!constantPool.IsValidEntry(this->nameIndex_, Tag::Utf8)) throw CorruptClassFile("Invalid name and type name index");
+    if (!constantPool.IsValidEntry(this->descriptorIndex_, Tag::Utf8)) throw CorruptClassFile("Invalid name and type descriptor index");
 }
 
 void ConstantPool::MethodHandleEntry::postParse(const ConstantPool &constantPool) {
     if (this->referenceKind_ < 1 || this->referenceKind_ > 9) {
         throw CorruptClassFile("Invalid method handle reference kind");
     }
-    if (!constantPool.isValidEntry(this->referenceIndex_, Tag::FieldRef) && !constantPool.isValidEntry(this->referenceIndex_, Tag::MethodRef) &&
-        !constantPool.isValidEntry(this->referenceIndex_, Tag::InterfaceMethodRef)) {
+    if (!constantPool.IsValidEntry(this->referenceIndex_, Tag::FieldRef) && !constantPool.IsValidEntry(this->referenceIndex_, Tag::MethodRef) &&
+        !constantPool.IsValidEntry(this->referenceIndex_, Tag::InterfaceMethodRef)) {
         throw CorruptClassFile("Invalid method handle reference index");
     }
 }
 
 void ConstantPool::MethodTypeEntry::postParse(const ConstantPool &constantPool) {
-    if (!constantPool.isValidEntry(this->descriptorIndex_, Tag::Utf8)) throw CorruptClassFile("Invalid method type descriptor index");
+    if (!constantPool.IsValidEntry(this->descriptorIndex_, Tag::Utf8)) throw CorruptClassFile("Invalid method type descriptor index");
 }
 
 void ConstantPool::InvokeDynamicEntry::postParse(const ConstantPool &constantPool) {
-    if (!constantPool.isValidEntry(this->nameAndTypeIndex_, Tag::NameAndType)) throw CorruptClassFile("Invalid invoke dynamic name and type index");
+    if (!constantPool.IsValidEntry(this->nameAndTypeIndex_, Tag::NameAndType)) throw CorruptClassFile("Invalid invoke dynamic name and type index");
 }
 
 std::string ConstantPool::Utf8Entry::toString(const ConstantPool &constantPool) const { return "Utf8: \"" + escape(this->value_) + '"'; }
@@ -354,26 +354,26 @@ std::string ConstantPool::DoubleEntry::toString(const ConstantPool &constantPool
 std::string ConstantPool::ClassEntry::toString(const ConstantPool &constantPool) const { return "Class: " + this->fqnName_; }
 
 std::string ConstantPool::StringEntry::toString(const ConstantPool &constantPool) const {
-    return "String: \"" + escape(constantPool.utf8(this->stringIndex_)) + '"';
+    return "String: \"" + escape(constantPool.Utf8(this->stringIndex_)) + '"';
 }
 
 std::string ConstantPool::FieldRefEntry::toString(const ConstantPool &constantPool) const {
-    return "FieldRef: " + constantPool.class_(this->classIndex_) + ' ' + constantPool.name(this->nameAndTypeIndex_) + ' ' +
-           constantPool.type(this->nameAndTypeIndex_);
+    return "FieldRef: " + constantPool.Class(this->classIndex_) + ' ' + constantPool.Name(this->nameAndTypeIndex_) + ' ' +
+           constantPool.Type(this->nameAndTypeIndex_);
 }
 
 std::string ConstantPool::MethodRefEntry::toString(const ConstantPool &constantPool) const {
-    return "MethodRef: " + constantPool.class_(this->classIndex_) + ' ' + constantPool.name(this->nameAndTypeIndex_) + ' ' +
-           constantPool.type(this->nameAndTypeIndex_);
+    return "MethodRef: " + constantPool.Class(this->classIndex_) + ' ' + constantPool.Name(this->nameAndTypeIndex_) + ' ' +
+           constantPool.Type(this->nameAndTypeIndex_);
 }
 
 std::string ConstantPool::InterfaceMethodRefEntry::toString(const ConstantPool &constantPool) const {
-    return "InterfaceMethodRef: " + constantPool.class_(this->classIndex_) + ' ' + constantPool.name(this->nameAndTypeIndex_) + ' ' +
-           constantPool.type(this->nameAndTypeIndex_);
+    return "InterfaceMethodRef: " + constantPool.Class(this->classIndex_) + ' ' + constantPool.Name(this->nameAndTypeIndex_) + ' ' +
+           constantPool.Type(this->nameAndTypeIndex_);
 }
 
 std::string ConstantPool::NameAndTypeEntry::toString(const ConstantPool &constantPool) const {
-    return "NameAndType: " + constantPool.utf8(this->nameIndex_) + ' ' + constantPool.utf8(this->descriptorIndex_);
+    return "NameAndType: " + constantPool.Utf8(this->nameIndex_) + ' ' + constantPool.Utf8(this->descriptorIndex_);
 }
 
 std::string ConstantPool::MethodHandleEntry::toString(const ConstantPool &constantPool) const {
@@ -381,12 +381,12 @@ std::string ConstantPool::MethodHandleEntry::toString(const ConstantPool &consta
 }
 
 std::string ConstantPool::MethodTypeEntry::toString(const ConstantPool &constantPool) const {
-    return "MethodType: " + constantPool.type(this->descriptorIndex_);
+    return "MethodType: " + constantPool.Type(this->descriptorIndex_);
 }
 
 std::string ConstantPool::InvokeDynamicEntry::toString(const ConstantPool &constantPool) const {
-    return "InvokeDynamic: " + std::to_string(this->bootstrapMethodAttrIndex_) + ' ' + constantPool.name(this->nameAndTypeIndex_) + ' ' +
-           constantPool.type(this->nameAndTypeIndex_);
+    return "InvokeDynamic: " + std::to_string(this->bootstrapMethodAttrIndex_) + ' ' + constantPool.Name(this->nameAndTypeIndex_) + ' ' +
+           constantPool.Type(this->nameAndTypeIndex_);
 }
 
 CJBP_INLINE std::unique_ptr<ConstantPool::Utf8Entry> ConstantPool::Utf8Entry::read(std::istream &s) {
@@ -484,7 +484,7 @@ CJBP_INLINE std::unique_ptr<ConstantPool::Entry> ConstantPool::Entry::read(std::
     }
 }
 
-std::unique_ptr<ConstantPool> ConstantPool::read(std::istream &s) {
+std::unique_ptr<ConstantPool> ConstantPool::Read(std::istream &s) {
     uint16_t count = readBigEndian<uint16_t>(s);
     if (count == 0) {
         throw CorruptClassFile("Invalid constant pool count");
@@ -512,122 +512,122 @@ ConstantPool::ConstantPool(std::vector<std::unique_ptr<Entry>> entries) : entrie
 
 ConstantPool::~ConstantPool() noexcept = default;
 
-ConstantPool::Tag ConstantPool::tag(uint16_t index) const {
+ConstantPool::Tag ConstantPool::GetTag(uint16_t index) const {
     if (index == 0 || index >= this->entries_.size() + 1 || this->entries_[index - 1] == nullptr) throw std::invalid_argument("Invalid index");
     return this->entries_[index - 1]->tag();
 }
 
-const std::string &ConstantPool::utf8(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::Utf8)) throw std::invalid_argument("Invalid UTF-8 index");
+const std::string &ConstantPool::Utf8(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::Utf8)) throw std::invalid_argument("Invalid UTF-8 index");
     return static_cast<const Utf8Entry &>(this->operator[](index)).value();
 }
 
-int32_t ConstantPool::integer(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::Integer)) throw std::invalid_argument("Invalid integer index");
+int32_t ConstantPool::Integer(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::Integer)) throw std::invalid_argument("Invalid integer index");
     return static_cast<const IntegerEntry &>(this->operator[](index)).value();
 }
 
-float ConstantPool::float_(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::Float)) throw std::invalid_argument("Invalid float index");
+float ConstantPool::Float(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::Float)) throw std::invalid_argument("Invalid float index");
     return static_cast<const FloatEntry &>(this->operator[](index)).value();
 }
 
-int64_t ConstantPool::long_(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::Long)) throw std::invalid_argument("Invalid long index");
+int64_t ConstantPool::Long(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::Long)) throw std::invalid_argument("Invalid long index");
     return static_cast<const LongEntry &>(this->operator[](index)).value();
 }
 
-double ConstantPool::double_(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::Double)) throw std::invalid_argument("Invalid double index");
+double ConstantPool::Double(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::Double)) throw std::invalid_argument("Invalid double index");
     return static_cast<const DoubleEntry &>(this->operator[](index)).value();
 }
 
-const std::string &ConstantPool::classRaw(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::Class)) throw std::invalid_argument("Invalid class index");
-    return this->utf8(static_cast<const ClassEntry &>(this->operator[](index)).nameIndex());
+const std::string &ConstantPool::ClassRaw(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::Class)) throw std::invalid_argument("Invalid class index");
+    return this->Utf8(static_cast<const ClassEntry &>(this->operator[](index)).nameIndex());
 }
 
-const std::string &ConstantPool::class_(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::Class)) throw std::invalid_argument("Invalid class index");
+const std::string &ConstantPool::Class(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::Class)) throw std::invalid_argument("Invalid class index");
     return static_cast<const ClassEntry &>(this->operator[](index)).fqnName();
 }
 
-const std::string &ConstantPool::string(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::String)) throw std::invalid_argument("Invalid string index");
-    return this->utf8(static_cast<const StringEntry &>(this->operator[](index)).stringIndex());
+const std::string &ConstantPool::String(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::String)) throw std::invalid_argument("Invalid string index");
+    return this->Utf8(static_cast<const StringEntry &>(this->operator[](index)).stringIndex());
 }
 
-const std::string &ConstantPool::fieldRefClass(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::FieldRef)) throw std::invalid_argument("Invalid field ref index");
-    return this->class_(static_cast<const FieldRefEntry &>(this->operator[](index)).classIndex());
+const std::string &ConstantPool::FieldRefClass(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::FieldRef)) throw std::invalid_argument("Invalid field ref index");
+    return this->Class(static_cast<const FieldRefEntry &>(this->operator[](index)).classIndex());
 }
 
-const std::string &ConstantPool::fieldRefName(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::FieldRef)) throw std::invalid_argument("Invalid field ref index");
-    return this->name(static_cast<const FieldRefEntry &>(this->operator[](index)).nameAndTypeIndex());
+const std::string &ConstantPool::FieldRefName(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::FieldRef)) throw std::invalid_argument("Invalid field ref index");
+    return this->Name(static_cast<const FieldRefEntry &>(this->operator[](index)).nameAndTypeIndex());
 }
 
-const std::string &ConstantPool::fieldRefType(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::FieldRef)) throw std::invalid_argument("Invalid field ref index");
-    return this->type(static_cast<const FieldRefEntry &>(this->operator[](index)).nameAndTypeIndex());
+const std::string &ConstantPool::FieldRefType(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::FieldRef)) throw std::invalid_argument("Invalid field ref index");
+    return this->Type(static_cast<const FieldRefEntry &>(this->operator[](index)).nameAndTypeIndex());
 }
 
-const Descriptor &ConstantPool::fieldRefDesc(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::FieldRef)) throw std::invalid_argument("Invalid field ref index");
+const Descriptor &ConstantPool::FieldRefDesc(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::FieldRef)) throw std::invalid_argument("Invalid field ref index");
     return static_cast<const FieldRefEntry &>(this->operator[](index)).descriptor();
 }
 
-const std::string &ConstantPool::methodRefClass(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::MethodRef)) throw std::invalid_argument("Invalid method ref index");
-    return this->class_(static_cast<const MethodRefEntry &>(this->operator[](index)).classIndex());
+const std::string &ConstantPool::MethodRefClass(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::MethodRef)) throw std::invalid_argument("Invalid method ref index");
+    return this->Class(static_cast<const MethodRefEntry &>(this->operator[](index)).classIndex());
 }
 
-const std::string &ConstantPool::methodRefName(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::MethodRef)) throw std::invalid_argument("Invalid method ref index");
-    return this->name(static_cast<const MethodRefEntry &>(this->operator[](index)).nameAndTypeIndex());
+const std::string &ConstantPool::MethodRefName(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::MethodRef)) throw std::invalid_argument("Invalid method ref index");
+    return this->Name(static_cast<const MethodRefEntry &>(this->operator[](index)).nameAndTypeIndex());
 }
 
-const std::string &ConstantPool::methodRefType(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::MethodRef)) throw std::invalid_argument("Invalid method ref index");
-    return this->type(static_cast<const MethodRefEntry &>(this->operator[](index)).nameAndTypeIndex());
+const std::string &ConstantPool::MethodRefType(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::MethodRef)) throw std::invalid_argument("Invalid method ref index");
+    return this->Type(static_cast<const MethodRefEntry &>(this->operator[](index)).nameAndTypeIndex());
 }
 
-const MethodDescriptor &ConstantPool::methodRefDesc(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::MethodRef)) throw std::invalid_argument("Invalid method ref index");
+const MethodDescriptor &ConstantPool::MethodRefDesc(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::MethodRef)) throw std::invalid_argument("Invalid method ref index");
     return static_cast<const MethodRefEntry &>(this->operator[](index)).descriptor();
 }
 
-const std::string &ConstantPool::interfaceMethodRefClass(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::InterfaceMethodRef)) throw std::invalid_argument("Invalid interface method ref index");
-    return this->class_(static_cast<const InterfaceMethodRefEntry &>(this->operator[](index)).classIndex());
+const std::string &ConstantPool::InterfaceMethodRefClass(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::InterfaceMethodRef)) throw std::invalid_argument("Invalid interface method ref index");
+    return this->Class(static_cast<const InterfaceMethodRefEntry &>(this->operator[](index)).classIndex());
 }
 
-const std::string &ConstantPool::interfaceMethodRefName(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::InterfaceMethodRef)) throw std::invalid_argument("Invalid interface method ref index");
-    return this->name(static_cast<const InterfaceMethodRefEntry &>(this->operator[](index)).nameAndTypeIndex());
+const std::string &ConstantPool::InterfaceMethodRefName(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::InterfaceMethodRef)) throw std::invalid_argument("Invalid interface method ref index");
+    return this->Name(static_cast<const InterfaceMethodRefEntry &>(this->operator[](index)).nameAndTypeIndex());
 }
 
-const std::string &ConstantPool::interfaceMethodRefType(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::InterfaceMethodRef)) throw std::invalid_argument("Invalid interface method ref index");
-    return this->type(static_cast<const InterfaceMethodRefEntry &>(this->operator[](index)).nameAndTypeIndex());
+const std::string &ConstantPool::InterfaceMethodRefType(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::InterfaceMethodRef)) throw std::invalid_argument("Invalid interface method ref index");
+    return this->Type(static_cast<const InterfaceMethodRefEntry &>(this->operator[](index)).nameAndTypeIndex());
 }
 
-const MethodDescriptor &ConstantPool::interfaceMethodRefDesc(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::InterfaceMethodRef)) throw std::invalid_argument("Invalid interface method ref index");
+const MethodDescriptor &ConstantPool::InterfaceMethodRefDesc(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::InterfaceMethodRef)) throw std::invalid_argument("Invalid interface method ref index");
     return static_cast<const InterfaceMethodRefEntry &>(this->operator[](index)).descriptor();
 }
 
-const std::string &ConstantPool::name(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::NameAndType)) throw std::invalid_argument("Invalid name and type index");
-    return this->utf8(static_cast<const NameAndTypeEntry &>(this->operator[](index)).nameIndex());
+const std::string &ConstantPool::Name(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::NameAndType)) throw std::invalid_argument("Invalid name and type index");
+    return this->Utf8(static_cast<const NameAndTypeEntry &>(this->operator[](index)).nameIndex());
 }
 
-const std::string &ConstantPool::type(uint16_t index) const {
-    if (!this->isValidEntry(index, Tag::NameAndType)) throw std::invalid_argument("Invalid name and type index");
-    return this->utf8(static_cast<const NameAndTypeEntry &>(this->operator[](index)).descriptorIndex());
+const std::string &ConstantPool::Type(uint16_t index) const {
+    if (!this->IsValidEntry(index, Tag::NameAndType)) throw std::invalid_argument("Invalid name and type index");
+    return this->Utf8(static_cast<const NameAndTypeEntry &>(this->operator[](index)).descriptorIndex());
 }
 
-std::string ConstantPool::toString() const {
+std::string ConstantPool::ToString() const {
     std::string result;
     for (uint32_t i = 0; i < this->entries_.size(); i++) {
         const Entry *entry = this->entries_[i].get();

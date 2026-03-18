@@ -249,18 +249,18 @@ public:
     CJBP_INLINE explicit CodeIterator(const uint8_t *code, uint32_t size) : code_(code), size_(size), position_(0) { }
 
     /// Returns the index of the next opcode in the code.
-    uint32_t next();
+    uint32_t Next();
 
-    CJBP_INLINE void moveTo(uint32_t position) { this->position_ = position; }
-    CJBP_INLINE uint32_t peek() const { return this->position_; }
-    CJBP_INLINE bool eof() const { return this->position_ >= this->size_; }
+    CJBP_INLINE void MoveTo(uint32_t position) { this->position_ = position; }
+    CJBP_INLINE uint32_t Peek() const { return this->position_; }
+    CJBP_INLINE bool IsEOF() const { return this->position_ >= this->size_; }
 
     CJBP_INLINE uint8_t operator[](uint32_t index) const { return this->code_[index]; }
 
     template<typename T>
-    CJBP_INLINE T read(uint32_t index) const { return toBigEndian(*reinterpret_cast<const T *>(this->code_ + index)); }
+    CJBP_INLINE T Read(uint32_t index) const { return toBigEndian(*reinterpret_cast<const T *>(this->code_ + index)); }
 
-    std::string toString(uint32_t index) const;
+    std::string ToString(uint32_t index) const;
 
 private:
     const uint8_t *code_;

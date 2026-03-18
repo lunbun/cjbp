@@ -9,7 +9,7 @@
 
 namespace cjbp {
 
-std::unique_ptr<CodeAttributeInfo> CodeAttributeInfo::read(std::istream &s, const ConstantPool &constantPool) {
+std::unique_ptr<CodeAttributeInfo> CodeAttributeInfo::Read(std::istream &s, const ConstantPool &constant_pool) {
     uint16_t maxStack = readBigEndian<uint16_t>(s);
     uint16_t maxLocals = readBigEndian<uint16_t>(s);
     uint32_t codeLength = readBigEndian<uint32_t>(s);
@@ -17,11 +17,11 @@ std::unique_ptr<CodeAttributeInfo> CodeAttributeInfo::read(std::istream &s, cons
     s.read(reinterpret_cast<char *>(code.data()), codeLength);
     uint16_t exceptionTableLength = readBigEndian<uint16_t>(s);
     s.ignore(exceptionTableLength * 8);
-    std::vector<std::unique_ptr<AttributeInfo>> attributes = AttributeInfo::readList(s, constantPool);
+    std::vector<std::unique_ptr<AttributeInfo>> attributes = AttributeInfo::ReadList(s, constant_pool);
 
     StackMapTableAttributeInfo *stackMapTable = nullptr;
     for (const auto &attribute: attributes) {
-        if (attribute->type() == Type::StackMapTable) {
+        if (attribute->GetType() == Type::StackMapTable) {
             stackMapTable = static_cast<StackMapTableAttributeInfo *>(attribute.get());
             break;
         }
@@ -29,37 +29,37 @@ std::unique_ptr<CodeAttributeInfo> CodeAttributeInfo::read(std::istream &s, cons
     return std::make_unique<CodeAttributeInfo>(maxStack, maxLocals, std::move(code), stackMapTable, std::move(attributes));
 }
 
-CodeAttributeInfo::CodeAttributeInfo(uint16_t maxStack, uint16_t maxLocals, std::vector<uint8_t> code, StackMapTableAttributeInfo *stackMapTable,
+CodeAttributeInfo::CodeAttributeInfo(uint16_t max_stack, uint16_t max_locals, std::vector<uint8_t> code, StackMapTableAttributeInfo *stack_map_table,
                                      std::vector<std::unique_ptr<AttributeInfo>> attributes) :
-    maxStack_(maxStack), maxLocals_(maxLocals), code_(std::move(code)), stackMapTable_(stackMapTable), attributes_(std::move(attributes)) { }
+    max_stack_(max_stack), max_locals_(max_locals), code_(std::move(code)), stack_map_table_(stack_map_table), attributes_(std::move(attributes)) { }
 CodeAttributeInfo::~CodeAttributeInfo() = default;
 
-CodeIterator CodeAttributeInfo::iterator() const { return CodeIterator(this->code_.data(), this->code_.size()); }
-ControlFlowGraph *CodeAttributeInfo::cfg() {
-    if (this->cfg_ == nullptr) this->cfg_ = ControlFlowGraph::build(*this);
+CodeIterator CodeAttributeInfo::CreateIterator() const { return CodeIterator(this->code_.data(), this->code_.size()); }
+ControlFlowGraph *CodeAttributeInfo::GetCFG() {
+    if (this->cfg_ == nullptr) this->cfg_ = ControlFlowGraph::Build(*this);
     return this->cfg_.get();
 }
 
-std::string CodeAttributeInfo::toString(const ConstantPool &constantPool) {
+std::string CodeAttributeInfo::ToString(const ConstantPool &constant_pool) {
     std::string result;
-    result += "Max Stack: " + std::to_string(this->maxStack_) + '\n';
-    result += "Max Locals: " + std::to_string(this->maxLocals_) + '\n';
+    result += "Max Stack: " + std::to_string(this->max_stack_) + '\n';
+    result += "Max Locals: " + std::to_string(this->max_locals_) + '\n';
     result += "Code:";
-    for (CodeIterator iterator = this->iterator(); !iterator.eof();) {
-        uint32_t index = iterator.next();
+    for (CodeIterator iterator = this->CreateIterator(); !iterator.IsEOF();) {
+        uint32_t index = iterator.Next();
         result += '\n';
-        result += indent(std::to_string(index) + ": " + iterator.toString(index), 1);
+        result += indent(std::to_string(index) + ": " + iterator.ToString(index), 1);
     }
     for (const auto &attribute: this->attributes_) {
         result += '\n';
-        result += attribute->toString(constantPool);
+        result += attribute->ToString(constant_pool);
     }
     return "Code Attribute:\n" + indent(result, 1);
 }
 
 
 
-VerificationTypeInfo VerificationTypeInfo::read(std::istream &s) {
+VerificationTypeInfo VerificationTypeInfo::Read(std::istream &s) {
     Tag tag = static_cast<Tag>(readBigEndian<uint8_t>(s));
     switch (tag) {
         case Tag::Top:
@@ -75,7 +75,7 @@ VerificationTypeInfo VerificationTypeInfo::read(std::istream &s) {
     }
 }
 
-std::string VerificationTypeInfo::toString() const {
+std::string VerificationTypeInfo::ToString() const {
     switch (this->tag_) {
         case Tag::Top: return "Top";
         case Tag::Integer: return "Integer";
@@ -84,8 +84,8 @@ std::string VerificationTypeInfo::toString() const {
         case Tag::Double: return "Double";
         case Tag::Null: return "Null";
         case Tag::UninitializedThis: return "UninitializedThis";
-        case Tag::Object: return "Object [" + std::to_string(this->constantPoolIndex()) + ']';
-        case Tag::Uninitialized: return "Uninitialized " + std::to_string(this->offset());
+        case Tag::Object: return "Object [" + std::to_string(this->ConstPoolIndex()) + ']';
+        case Tag::Uninitialized: return "Uninitialized " + std::to_string(this->Offset());
         default: return "Unknown";
     }
 }
@@ -98,8 +98,8 @@ public:
         type_(type), offsetDelta_(offsetDelta), stack_(std::move(stack)) { }
     ~Same() override = default;
 
-    AbsoluteStackMapFrame apply(const AbsoluteStackMapFrame &previous) const override;
-    std::string toString() const override;
+    AbsoluteStackMapFrame Apply(const AbsoluteStackMapFrame &previous) const override;
+    std::string ToString() const override;
 
 private:
     Type type_;
@@ -114,8 +114,8 @@ public:
     CJBP_INLINE Chop(uint16_t offsetDelta, uint8_t chopNum) : offsetDelta_(offsetDelta), chopNum_(chopNum) { }
     ~Chop() override = default;
 
-    AbsoluteStackMapFrame apply(const AbsoluteStackMapFrame &previous) const override;
-    std::string toString() const override;
+    AbsoluteStackMapFrame Apply(const AbsoluteStackMapFrame &previous) const override;
+    std::string ToString() const override;
 
 private:
     uint16_t offsetDelta_;
@@ -129,8 +129,8 @@ public:
     CJBP_INLINE Append(uint16_t offsetDelta, std::vector<VerificationTypeInfo> locals) : offsetDelta_(offsetDelta), locals_(std::move(locals)) { }
     ~Append() override = default;
 
-    AbsoluteStackMapFrame apply(const AbsoluteStackMapFrame &previous) const override;
-    std::string toString() const override;
+    AbsoluteStackMapFrame Apply(const AbsoluteStackMapFrame &previous) const override;
+    std::string ToString() const override;
 
 private:
     uint16_t offsetDelta_;
@@ -145,8 +145,8 @@ public:
         offsetDelta_(offsetDelta), locals_(std::move(locals)), stack_(std::move(stack)) { }
     ~Full() override = default;
 
-    AbsoluteStackMapFrame apply(const AbsoluteStackMapFrame &previous) const override;
-    std::string toString() const override;
+    AbsoluteStackMapFrame Apply(const AbsoluteStackMapFrame &previous) const override;
+    std::string ToString() const override;
 
 private:
     uint16_t offsetDelta_;
@@ -162,12 +162,12 @@ CJBP_INLINE std::unique_ptr<StackMapFrame::Same> StackMapFrame::Same::read(std::
         case Type::SameExtended: offsetDelta = readBigEndian<uint16_t>(s); break;
         case Type::SameLocals1StackItem: {
             offsetDelta = rawType - 64;
-            stack = VerificationTypeInfo::read(s);
+            stack = VerificationTypeInfo::Read(s);
             break;
         }
         case Type::SameLocals1StackItemExtended: {
             offsetDelta = readBigEndian<uint16_t>(s);
-            stack = VerificationTypeInfo::read(s);
+            stack = VerificationTypeInfo::Read(s);
             break;
         }
         default: throw std::invalid_argument("StackMapFrame::Same::parse: Invalid type");
@@ -184,7 +184,7 @@ CJBP_INLINE std::unique_ptr<StackMapFrame::Append> StackMapFrame::Append::read(s
     uint8_t numLocals = rawType - 251;
     std::vector<VerificationTypeInfo> locals;
     for (uint8_t i = 0; i < numLocals; i++)
-        locals.push_back(VerificationTypeInfo::read(s));
+        locals.push_back(VerificationTypeInfo::Read(s));
     return std::make_unique<Append>(offsetDelta, std::move(locals));
 }
 
@@ -194,13 +194,13 @@ CJBP_INLINE std::unique_ptr<StackMapFrame::Full> StackMapFrame::Full::read(std::
     std::vector<VerificationTypeInfo> locals;
     locals.reserve(numLocals);
     for (uint16_t i = 0; i < numLocals; i++) {
-        locals[i] = VerificationTypeInfo::read(s);
+        locals[i] = VerificationTypeInfo::Read(s);
     }
     uint16_t numStack = readBigEndian<uint16_t>(s);
     std::vector<VerificationTypeInfo> stack;
     stack.reserve(numStack);
     for (uint16_t i = 0; i < numStack; i++) {
-        stack[i] = VerificationTypeInfo::read(s);
+        stack[i] = VerificationTypeInfo::Read(s);
     }
     return std::make_unique<Full>(offsetDelta, std::move(locals), std::move(stack));
 }
@@ -216,74 +216,74 @@ CJBP_INLINE uint32_t applyOffsetDelta(uint32_t start, uint16_t offsetDelta) {
 
 } // namespace
 
-AbsoluteStackMapFrame StackMapFrame::Same::apply(const AbsoluteStackMapFrame &previous) const {
+AbsoluteStackMapFrame StackMapFrame::Same::Apply(const AbsoluteStackMapFrame &previous) const {
     std::vector<VerificationTypeInfo> stack;
     if (this->stack_.has_value()) stack.push_back(this->stack_.value());
-    return { applyOffsetDelta(previous.start(), this->offsetDelta_), previous.localsPtr(), stack };
+    return { applyOffsetDelta(previous.Start(), this->offsetDelta_), previous.LocalsPtr(), stack };
 }
 
-AbsoluteStackMapFrame StackMapFrame::Chop::apply(const AbsoluteStackMapFrame &previous) const {
-    if (this->chopNum_ >= previous.locals().size()) {
+AbsoluteStackMapFrame StackMapFrame::Chop::Apply(const AbsoluteStackMapFrame &previous) const {
+    if (this->chopNum_ >= previous.Locals().size()) {
         throw CorruptClassFile("StackMapFrame::Chop::apply: Invalid chopNum");
     }
     auto locals = std::make_shared<std::vector<VerificationTypeInfo>>();
-    locals->reserve(previous.locals().size() - this->chopNum_);
-    locals->insert(locals->end(), previous.locals().begin(), previous.locals().end() - this->chopNum_);
-    return { applyOffsetDelta(previous.start(), this->offsetDelta_), std::move(locals), previous.stack() };
+    locals->reserve(previous.Locals().size() - this->chopNum_);
+    locals->insert(locals->end(), previous.Locals().begin(), previous.Locals().end() - this->chopNum_);
+    return { applyOffsetDelta(previous.Start(), this->offsetDelta_), std::move(locals), previous.Stack() };
 }
 
-AbsoluteStackMapFrame StackMapFrame::Append::apply(const AbsoluteStackMapFrame &previous) const {
+AbsoluteStackMapFrame StackMapFrame::Append::Apply(const AbsoluteStackMapFrame &previous) const {
     auto locals = std::make_shared<std::vector<VerificationTypeInfo>>();
-    locals->reserve(previous.locals().size() + this->locals_.size());
-    locals->insert(locals->end(), previous.locals().begin(), previous.locals().end());
+    locals->reserve(previous.Locals().size() + this->locals_.size());
+    locals->insert(locals->end(), previous.Locals().begin(), previous.Locals().end());
     locals->insert(locals->end(), this->locals_.begin(), this->locals_.end());
-    return { applyOffsetDelta(previous.start(), this->offsetDelta_), std::move(locals), previous.stack() };
+    return { applyOffsetDelta(previous.Start(), this->offsetDelta_), std::move(locals), previous.Stack() };
 }
 
-AbsoluteStackMapFrame StackMapFrame::Full::apply(const AbsoluteStackMapFrame &previous) const {
+AbsoluteStackMapFrame StackMapFrame::Full::Apply(const AbsoluteStackMapFrame &previous) const {
     auto locals = std::make_shared<std::vector<VerificationTypeInfo>>(this->locals_);
-    return { applyOffsetDelta(previous.start(), this->offsetDelta_), std::move(locals), this->stack_ };
+    return { applyOffsetDelta(previous.Start(), this->offsetDelta_), std::move(locals), this->stack_ };
 }
 
-std::string StackMapFrame::Same::toString() const {
+std::string StackMapFrame::Same::ToString() const {
     switch (this->type_) {
         case Type::Same: return "Same: offsetDelta=" + std::to_string(this->offsetDelta_);
         case Type::SameExtended: return "Same Extended: offsetDelta=" + std::to_string(this->offsetDelta_);
         case Type::SameLocals1StackItem:
-            return "Same Locals 1 Stack Item: offsetDelta=" + std::to_string(this->offsetDelta_) + ", info=" + this->stack_->toString();
+            return "Same Locals 1 Stack Item: offsetDelta=" + std::to_string(this->offsetDelta_) + ", info=" + this->stack_->ToString();
         case Type::SameLocals1StackItemExtended:
-            return "Same Locals 1 Stack Item Extended: offsetDelta=" + std::to_string(this->offsetDelta_) + ", info=" + this->stack_->toString();
+            return "Same Locals 1 Stack Item Extended: offsetDelta=" + std::to_string(this->offsetDelta_) + ", info=" + this->stack_->ToString();
         default: throw std::invalid_argument("StackMapFrame::Same::toString: Invalid type");
     }
 }
 
-std::string StackMapFrame::Chop::toString() const {
+std::string StackMapFrame::Chop::ToString() const {
     return "Chop: offsetDelta=" + std::to_string(this->offsetDelta_) + ", chopNum=" + std::to_string(this->chopNum_);
 }
 
-std::string StackMapFrame::Append::toString() const {
+std::string StackMapFrame::Append::ToString() const {
     std::string result = "Append: offsetDelta=" + std::to_string(this->offsetDelta_);
     for (const auto &local: this->locals_) {
         result += '\n';
-        result += indent(local.toString(), 1);
+        result += indent(local.ToString(), 1);
     }
     return result;
 }
 
-std::string StackMapFrame::Full::toString() const {
+std::string StackMapFrame::Full::ToString() const {
     std::string result = "Full: offsetDelta=" + std::to_string(this->offsetDelta_);
     for (const auto &local: this->locals_) {
         result += '\n';
-        result += indent(local.toString(), 1);
+        result += indent(local.ToString(), 1);
     }
     for (const auto &stack: this->stack_) {
         result += '\n';
-        result += indent(stack.toString(), 1);
+        result += indent(stack.ToString(), 1);
     }
     return result;
 }
 
-std::unique_ptr<StackMapFrame> StackMapFrame::read(std::istream &s) {
+std::unique_ptr<StackMapFrame> StackMapFrame::Read(std::istream &s) {
     uint8_t rawType = readBigEndian<uint8_t>(s);
     if (rawType == 255) return Full::read(s);
     if (rawType >= 252) return Append::read(s, rawType);
@@ -294,20 +294,20 @@ std::unique_ptr<StackMapFrame> StackMapFrame::read(std::istream &s) {
     return Same::read(s, Type::Same, rawType);
 }
 
-std::unique_ptr<StackMapTableAttributeInfo> StackMapTableAttributeInfo::read(std::istream &s) {
+std::unique_ptr<StackMapTableAttributeInfo> StackMapTableAttributeInfo::Read(std::istream &s) {
     uint16_t entryCount = readBigEndian<uint16_t>(s);
     std::vector<std::unique_ptr<StackMapFrame>> entries(entryCount);
     for (uint16_t i = 0; i < entryCount; i++) {
-        entries[i] = StackMapFrame::read(s);
+        entries[i] = StackMapFrame::Read(s);
     }
     return std::make_unique<StackMapTableAttributeInfo>(std::move(entries));
 }
 
-std::string StackMapTableAttributeInfo::toString(const ConstantPool &constantPool) {
+std::string StackMapTableAttributeInfo::ToString(const ConstantPool &constant_pool) {
     std::string result;
     for (const auto &entry: this->entries_) {
         result += '\n';
-        result += indent(entry->toString(), 1);
+        result += indent(entry->ToString(), 1);
     }
     return "Stack Map Table Attribute:" + result;
 }

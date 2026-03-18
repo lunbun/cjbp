@@ -34,76 +34,76 @@ public:
     };
     class Entry;
 
-    static std::unique_ptr<ConstantPool> read(std::istream &s);
+    static std::unique_ptr<ConstantPool> Read(std::istream &s);
 
     // NOLINTNEXTLINE(google-explicit-constructor)
     /* implicit */ ConstantPool(std::vector<std::unique_ptr<Entry>> entries);
     ~ConstantPool() noexcept;
 
     /// @return The type of the entry at the given index.
-    Tag tag(uint16_t index) const;
+    Tag GetTag(uint16_t index) const;
 
     /// @return The UTF-8 string at the given index. The entry must be of type `Utf8`.
-    const std::string &utf8(uint16_t index) const;
+    const std::string &Utf8(uint16_t index) const;
 
     /// @return The integer value at the given index. The entry must be of type `Integer`.
-    int32_t integer(uint16_t index) const;
+    int32_t Integer(uint16_t index) const;
 
     /// @return The float value at the given index. The entry must be of type `Float`.
-    float float_(uint16_t index) const;
+    float Float(uint16_t index) const;
 
     /// @return The long value at the given index. The entry must be of type `Long`.
-    int64_t long_(uint16_t index) const;
+    int64_t Long(uint16_t index) const;
 
     /// @return The double value at the given index. The entry must be of type `Double`.
-    double double_(uint16_t index) const;
+    double Double(uint16_t index) const;
 
     /// @return The raw class name at the given index (e.g. "java/lang/String"). The entry must be of type `Class`.
-    const std::string &classRaw(uint16_t index) const;
+    const std::string &ClassRaw(uint16_t index) const;
 
     /// @return The fully-qualified class name at the given index (e.g. "java.lang.String"). The entry must be of type `Class`.
-    const std::string &class_(uint16_t index) const;
+    const std::string &Class(uint16_t index) const;
 
     /// @return The string at the given index. The entry must be of type `String`.
-    const std::string &string(uint16_t index) const;
+    const std::string &String(uint16_t index) const;
 
     /// @return The class name of the field reference at the given index. The entry must be of type `FieldRef`.
-    const std::string &fieldRefClass(uint16_t index) const;
+    const std::string &FieldRefClass(uint16_t index) const;
 
     /// @return The name of the field reference at the given index. The entry must be of type `FieldRef`.
-    const std::string &fieldRefName(uint16_t index) const;
+    const std::string &FieldRefName(uint16_t index) const;
 
     /// @return The raw type of the field reference at the given index. The entry must be of type `FieldRef`.
-    const std::string &fieldRefType(uint16_t index) const;
+    const std::string &FieldRefType(uint16_t index) const;
 
     /// @return A parsed version of the type of the field reference at the given index. The entry must be of type `FieldRef`.
-    const Descriptor &fieldRefDesc(uint16_t index) const;
+    const Descriptor &FieldRefDesc(uint16_t index) const;
 
     /// @return The class name of the method reference at the given index. The entry must be of type `MethodRef`.
-    const std::string &methodRefClass(uint16_t index) const;
+    const std::string &MethodRefClass(uint16_t index) const;
 
     /// @return The name of the method reference at the given index. The entry must be of type `MethodRef`.
-    const std::string &methodRefName(uint16_t index) const;
+    const std::string &MethodRefName(uint16_t index) const;
 
     /// @return The raw type of the method reference at the given index. The entry must be of type `MethodRef`.
-    const std::string &methodRefType(uint16_t index) const;
+    const std::string &MethodRefType(uint16_t index) const;
 
     /// @return A parsed version of the type of the method reference at the given index. The entry must be of type `MethodRef`.
-    const MethodDescriptor &methodRefDesc(uint16_t index) const;
+    const MethodDescriptor &MethodRefDesc(uint16_t index) const;
 
     /// @return The class name of the interface method reference at the given index. The entry must be of type `InterfaceMethodRef`.
-    const std::string &interfaceMethodRefClass(uint16_t index) const;
+    const std::string &InterfaceMethodRefClass(uint16_t index) const;
 
     /// @return The name of the interface method reference at the given index. The entry must be of type `InterfaceMethodRef`.
-    const std::string &interfaceMethodRefName(uint16_t index) const;
+    const std::string &InterfaceMethodRefName(uint16_t index) const;
 
     /// @return The raw type of the interface method reference at the given index. The entry must be of type `InterfaceMethodRef`.
-    const std::string &interfaceMethodRefType(uint16_t index) const;
+    const std::string &InterfaceMethodRefType(uint16_t index) const;
 
     /// @return A parsed version of the type of the interface method reference at the given index. The entry must be of type `InterfaceMethodRef`.
-    const MethodDescriptor &interfaceMethodRefDesc(uint16_t index) const;
+    const MethodDescriptor &InterfaceMethodRefDesc(uint16_t index) const;
 
-    std::string toString() const;
+    std::string ToString() const;
 
 private:
     class Utf8Entry;
@@ -123,10 +123,10 @@ private:
 
     std::vector<std::unique_ptr<Entry>> entries_;
 
-    bool isValidEntry(uint16_t index, Tag tag) const;
+    bool IsValidEntry(uint16_t index, Tag tag) const;
     const Entry &operator[](uint16_t index) const;
-    const std::string &name(uint16_t index) const;
-    const std::string &type(uint16_t index) const;
+    const std::string &Name(uint16_t index) const;
+    const std::string &Type(uint16_t index) const;
 };
 
 } // namespace cjbp

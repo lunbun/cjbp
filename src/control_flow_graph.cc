@@ -18,8 +18,8 @@ AbsoluteStackMapFrame::AbsoluteStackMapFrame(uint32_t start, std::shared_ptr<std
 
 AbsoluteStackMapFrame::~AbsoluteStackMapFrame() noexcept = default;
 
-BasicBlock::BasicBlock(AbsoluteStackMapFrame stackMap, uint32_t end, std::vector<uint32_t> successors, std::vector<uint32_t> predecessors) :
-    stackMap_(std::move(stackMap)), end_(end), successors_(std::move(successors)), predecessors_(std::move(predecessors)) { }
+BasicBlock::BasicBlock(AbsoluteStackMapFrame stack_map, uint32_t end, std::vector<uint32_t> successors, std::vector<uint32_t> predecessors) :
+    stack_map_(std::move(stack_map)), end_(end), successors_(std::move(successors)), predecessors_(std::move(predecessors)) { }
 
 
 
@@ -32,8 +32,8 @@ CJBP_INLINE bool isBranchInsn(uint8_t opcode) {
 CJBP_INLINE std::vector<uint32_t> successors(CodeIterator iterator, uint32_t index) {
     uint8_t opcode = iterator[index];
     switch (opcode) {
-        case Opcode::Goto: return { index + iterator.read<int16_t>(index + 1) };
-        case Opcode::Jsr: return { index + iterator.read<int16_t>(index + 1), index + 3 };
+        case Opcode::Goto: return { index + iterator.Read<int16_t>(index + 1) };
+        case Opcode::Jsr: return { index + iterator.Read<int16_t>(index + 1), index + 3 };
         case Opcode::TableSwitch: throw std::runtime_error("TableSwitch not supported");
         case Opcode::LookupSwitch: throw std::runtime_error("LookupSwitch not supported");
         case Opcode::IfEq:
@@ -51,40 +51,40 @@ CJBP_INLINE std::vector<uint32_t> successors(CodeIterator iterator, uint32_t ind
         case Opcode::IfACmpEq:
         case Opcode::IfACmpNe:
         case Opcode::IfNull:
-        case Opcode::IfNonNull: return { index + iterator.read<int16_t>(index + 1), index + 3 };
+        case Opcode::IfNonNull: return { index + iterator.Read<int16_t>(index + 1), index + 3 };
         case Opcode::Return:
         case Opcode::AReturn:
         case Opcode::DReturn:
         case Opcode::FReturn:
         case Opcode::IReturn:
         case Opcode::LReturn: return {};
-        default: return { iterator.peek() };
+        default: return { iterator.Peek() };
     }
 }
 
 } // namespace
 
-std::unique_ptr<ControlFlowGraph> ControlFlowGraph::build(const CodeAttributeInfo &code) {
-    const StackMapTableAttributeInfo *stackMap = code.stackMap();
+std::unique_ptr<ControlFlowGraph> ControlFlowGraph::Build(const CodeAttributeInfo &code) {
+    const StackMapTableAttributeInfo *stackMap = code.StackMap();
     AbsoluteStackMapFrame frame;
     std::map<uint32_t, BasicBlock> blocks;
     if (stackMap == nullptr) {
         // Implicit stack map table (i.e. single basic block)
-        blocks.emplace(0, BasicBlock(std::move(frame), code.code().size(), {}, {}));
+        blocks.emplace(0, BasicBlock(std::move(frame), code.Code().size(), {}, {}));
     } else {
         // Explicit stack map table
-        for (const auto &entry : stackMap->entries()) {
-            AbsoluteStackMapFrame nextFrame = entry->apply(frame);
-            blocks.emplace(frame.start(), BasicBlock(std::move(frame), nextFrame.start(), {}, {}));
+        for (const auto &entry : stackMap->Entries()) {
+            AbsoluteStackMapFrame nextFrame = entry->Apply(frame);
+            blocks.emplace(frame.Start(), BasicBlock(std::move(frame), nextFrame.Start(), {}, {}));
             frame = std::move(nextFrame);
         }
 
         // Add the last frame
-        blocks.emplace(frame.start(), BasicBlock(std::move(frame), code.code().size(), {}, {}));
+        blocks.emplace(frame.Start(), BasicBlock(std::move(frame), code.Code().size(), {}, {}));
 
         // For some reason, StackMapTable basic blocks do not terminate at branch instructions, so we need to split them
         // manually (we also add successors for the branch instructions).
-        CodeIterator iterator = code.iterator();
+        CodeIterator iterator = code.CreateIterator();
         std::queue<uint32_t> unanalyzedBlocks;
         for (auto &[start, block] : blocks)
             unanalyzedBlocks.push(start);
@@ -93,51 +93,51 @@ std::unique_ptr<ControlFlowGraph> ControlFlowGraph::build(const CodeAttributeInf
             unanalyzedBlocks.pop();
 
             BasicBlock &block = blocks.at(start);
-            iterator.moveTo(start);
+            iterator.MoveTo(start);
             uint32_t index;
-            while (!iterator.eof() && iterator.peek() < block.end()) {
-                index = iterator.next();
+            while (!iterator.IsEOF() && iterator.Peek() < block.End()) {
+                index = iterator.Next();
                 if (!isBranchInsn(iterator[index])) continue;
 
-                uint32_t nextIndex = iterator.peek();
-                if (nextIndex < block.end()) {
+                uint32_t nextIndex = iterator.Peek();
+                if (nextIndex < block.End()) {
                     // Split the block
-                    AbsoluteStackMapFrame newFrame = block.stackMap();
-                    newFrame.start(nextIndex);
-                    blocks.emplace(newFrame.start(), BasicBlock(std::move(newFrame), block.end(), {}, {}));
+                    AbsoluteStackMapFrame newFrame = block.StackMap();
+                    newFrame.SetStart(nextIndex);
+                    blocks.emplace(newFrame.Start(), BasicBlock(std::move(newFrame), block.End(), {}, {}));
 
-                    block.end(nextIndex);
+                    block.SetEnd(nextIndex);
                     unanalyzedBlocks.push(nextIndex);
                     break;
                 }
             }
 
             // Add successors
-            block.successors(successors(iterator, index));
+            block.SetSuccessors(successors(iterator, index));
         }
 
         // Add predecessors
         for (auto &[start, block] : blocks) {
-            for (uint32_t successor : block.successors())
-                blocks.at(successor).addPredecessor(start);
+            for (uint32_t successor : block.Successors())
+                blocks.at(successor).AddPredecessor(start);
         }
     }
 
     return std::make_unique<ControlFlowGraph>(std::move(blocks));
 }
 
-std::string ControlFlowGraph::toString(const CodeAttributeInfo &code) const {
-    CodeIterator iterator = code.iterator();
+std::string ControlFlowGraph::ToString(const CodeAttributeInfo &code) const {
+    CodeIterator iterator = code.CreateIterator();
     std::string result = "Control Flow Graph:";
     for (const auto &[start, block] : this->blocks_) {
         result += '\n';
         result += indent("Block " + std::to_string(start) + ':', 1);
 
-        iterator.moveTo(start);
+        iterator.MoveTo(start);
         uint32_t index;
-        while (!iterator.eof() && (index = iterator.next()) < block.end()) {
+        while (!iterator.IsEOF() && (index = iterator.Next()) < block.End()) {
             result += '\n';
-            result += indent(std::to_string(index) + ": " + iterator.toString(index), 2);
+            result += indent(std::to_string(index) + ": " + iterator.ToString(index), 2);
         }
     }
     return result;

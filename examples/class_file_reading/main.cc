@@ -10,6 +10,6 @@ int main() {
         return 1;
     }
 
-    std::unique_ptr<cjbp::ClassFile> classFile = cjbp::ClassFile::read(file);
-    std::cout << classFile->toString() << std::endl;
+    std::unique_ptr<cjbp::ClassFile> classFile = cjbp::ClassFile::Read(file);
+    std::cout << classFile->ToString() << std::endl;
 }

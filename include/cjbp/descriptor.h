@@ -25,9 +25,9 @@ public:
     /**
      * Reads a descriptor from a string.
      */
-    CJBP_INLINE static Descriptor read(const std::string &s) {
+    CJBP_INLINE static Descriptor Read(const std::string &s) {
         std::stringstream ss(s);
-        return Descriptor::read(ss);
+        return Descriptor::Read(ss);
     }
 
     /**
@@ -36,51 +36,51 @@ public:
      * In the Java Virtual Machine Specification, longs and doubles are considered as having a "size" of 2, while all other types
      * (e.g. integers, floats, references) are considered as having a "size" of 1.
      */
-    CJBP_INLINE static uint32_t formalSize(Type type) { return type == Type::Void ? 0 : (type == Type::Long || type == Type::Double ? 2 : 1); }
+    CJBP_INLINE static uint32_t FormalSize(Type type) { return type == Type::Void ? 0 : (type == Type::Long || type == Type::Double ? 2 : 1); }
 
     /**
      * Converts the operand of a `newarray` instruction into a Descriptor.
      *
      * See https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.10.1.9.newarray
      */
-    CJBP_INLINE static constexpr Type fromNewArray(NewArrayType type);
+    CJBP_INLINE static constexpr Type FromNewArray(NewArrayType type);
 
     CJBP_INLINE Descriptor() = default;
     // NOLINTNEXTLINE(google-explicit-constructor)
     CJBP_INLINE /* implicit */ Descriptor(Type type) : Descriptor(type, 0) { }
-    CJBP_INLINE /* implicit */ Descriptor(Type type, uint8_t arrayDimensions) : type_(type), arrayDimensions_(arrayDimensions) {
+    CJBP_INLINE /* implicit */ Descriptor(Type type, uint8_t arrayDimensions) : type_(type), array_dimensions_(arrayDimensions) {
         assert(type != Type::Object);
         assert(type != Type::Void || arrayDimensions == 0);
     }
     // NOLINTNEXTLINE(google-explicit-constructor)
-    CJBP_INLINE /* implicit */ Descriptor(std::string className) : Descriptor(Type::Object, 0, std::move(className)) { }
-    CJBP_INLINE /* implicit */ Descriptor(Type type, uint8_t arrayDimensions, std::string className) :
-        type_(type), arrayDimensions_(arrayDimensions), className_(std::move(className)) {
+    CJBP_INLINE /* implicit */ Descriptor(std::string class_name) : Descriptor(Type::Object, 0, std::move(class_name)) { }
+    CJBP_INLINE /* implicit */ Descriptor(Type type, uint8_t array_dimensions, std::string class_name) :
+        type_(type), array_dimensions_(array_dimensions), class_name_(std::move(class_name)) {
         assert(type == Type::Object);
     }
 
-    CJBP_INLINE Type type() const { return this->type_; }
-    CJBP_INLINE uint32_t formalSize() const { return Descriptor::formalSize(this->type_); }
-    CJBP_INLINE bool isArray() const { return this->arrayDimensions_ > 0; }
-    CJBP_INLINE uint8_t arrayDimensions() const { return this->arrayDimensions_; }
-    CJBP_INLINE const std::string &className() const {
+    CJBP_INLINE Type GetType() const { return this->type_; }
+    CJBP_INLINE uint32_t FormalSize() const { return Descriptor::FormalSize(this->type_); }
+    CJBP_INLINE bool IsArray() const { return this->array_dimensions_ > 0; }
+    CJBP_INLINE uint8_t ArrayDimensions() const { return this->array_dimensions_; }
+    CJBP_INLINE const std::string &ClassName() const {
         assert(this->type_ == Type::Object);
-        return this->className_.value();
+        return this->class_name_.value();
     }
 
-    std::string toString() const;
+    std::string ToString() const;
 
 private:
     friend class MethodDescriptor;
 
-    static Descriptor read(std::istream &s);
+    static Descriptor Read(std::istream &s);
 
     Type type_;
-    uint8_t arrayDimensions_;
-    std::optional<std::string> className_;
+    uint8_t array_dimensions_;
+    std::optional<std::string> class_name_;
 };
 
-CJBP_INLINE constexpr Descriptor::Type Descriptor::fromNewArray(NewArrayType type) {
+CJBP_INLINE constexpr Descriptor::Type Descriptor::FromNewArray(NewArrayType type) {
     switch (type) {
         case NewArrayType::Boolean: return Type::Boolean;
         case NewArrayType::Char: return Type::Char;
@@ -106,12 +106,12 @@ public:
     /**
      * Reads a method descriptor from a string.
      */
-    CJBP_INLINE static MethodDescriptor read(const std::string &s) {
+    CJBP_INLINE static MethodDescriptor Read(const std::string &s) {
         std::stringstream ss(s);
-        return MethodDescriptor::read(ss);
+        return MethodDescriptor::Read(ss);
     }
 
-    CJBP_INLINE const std::vector<Descriptor> &params() const { return this->parameters_; }
+    CJBP_INLINE const std::vector<Descriptor> &Params() const { return this->parameters_; }
 
     /**
      * Returns the total formal size of all parameters.
@@ -119,22 +119,22 @@ public:
      * In the Java Virtual Machine Specification, longs and doubles are considered as having a "size" of 2, while all other types
      * (e.g. integers, floats, references) are considered as having a "size" of 1.
      */
-    CJBP_INLINE uint32_t formalParamSize() const { return this->formalParamSize_; }
+    CJBP_INLINE uint32_t FormalParamSize() const { return this->formal_param_size_; }
 
-    CJBP_INLINE const Descriptor &returnType() const { return this->returnType_; }
+    CJBP_INLINE const Descriptor &ReturnType() const { return this->return_type_; }
 
-    std::string toString() const;
+    std::string ToString() const;
 
 private:
-    static MethodDescriptor read(std::istream &s);
+    static MethodDescriptor Read(std::istream &s);
 
     std::vector<Descriptor> parameters_;
-    uint32_t formalParamSize_;
-    Descriptor returnType_;
+    uint32_t formal_param_size_;
+    Descriptor return_type_;
 
     // NOLINTNEXTLINE(google-explicit-constructor)
-    CJBP_INLINE /* implicit */ MethodDescriptor(std::vector<Descriptor> parameters, uint32_t formalParamSize, Descriptor returnType) :
-        parameters_(std::move(parameters)), formalParamSize_(formalParamSize), returnType_(std::move(returnType)) { }
+    CJBP_INLINE /* implicit */ MethodDescriptor(std::vector<Descriptor> parameters, uint32_t formal_param_size, Descriptor return_type) :
+        parameters_(std::move(parameters)), formal_param_size_(formal_param_size), return_type_(std::move(return_type)) { }
 };
 
 } // namespace cjbp
