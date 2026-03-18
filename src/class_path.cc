@@ -78,10 +78,15 @@ ZipEntryStreamBuf::~ZipEntryStreamBuf() noexcept {
 
 ZipEntryIStream::ZipEntryIStream(std::unique_ptr<ZipEntryStreamBuf> buf) : std::istream(buf.get()), buf_(std::move(buf)) { }
 
-JarClassPath::JarClassPath(const std::string &path) {
-    this->zip_ = zip_open(path.c_str(), 0, 'r');
-    if (this->zip_ == nullptr) throw std::runtime_error("Failed to open jar file " + path);
+Result JarClassPath::CreateForPath(const std::string &path, std::unique_ptr<JarClassPath> &out) {
+    zip_t *zip = zip_open(path.c_str(), 0, 'r');
+    if (zip == nullptr) return Result::kErrFileNotFound;
+
+    out = std::make_unique<JarClassPath>(zip);
+    return Result::kOk;
 }
+
+JarClassPath::JarClassPath(zip_t *zip) : zip_(zip) { }
 
 JarClassPath::~JarClassPath() {
     if (this->zip_ != nullptr) zip_close(this->zip_);

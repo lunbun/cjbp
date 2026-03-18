@@ -4,40 +4,37 @@
 
 #include <cstdint>
 #include <istream>
+#include <variant>
 
 #include "cjbp/endian_util.h"
-#include "cjbp/exception.h"
 #include "cjbp/inline.h"
+#include "cjbp/types.h"
 
 namespace cjbp {
 
 template<typename T>
-CJBP_INLINE T readBigEndian(std::istream &s) {
+CJBP_INLINE Result ReadBigEndian(std::istream &s, T &out) {
     if constexpr (std::is_integral_v<T> && std::is_unsigned_v<T>) {
         T value;
         s.read(reinterpret_cast<char *>(&value), sizeof(T));
 
         if (s.fail()) {
-            if (s.eof()) throw CorruptClassFile("Unexpected end of file");
-            throw CorruptClassFile("Failed to read from file");
+            return Result::kErrEOF;
         }
-        return byteswap(value);
+        out = byteswap(value);
+        return Result::kOk;
     } else if constexpr (sizeof(T) == sizeof(uint8_t)) {
-        uint8_t value = readBigEndian<uint8_t>(s);
-        return *reinterpret_cast<T *>(&value);
+        return ReadBigEndian<uint8_t>(s, reinterpret_cast<uint8_t &>(out));
     } else if constexpr (sizeof(T) == sizeof(uint16_t)) {
-        uint16_t value = readBigEndian<uint16_t>(s);
-        return *reinterpret_cast<T *>(&value);
+        return ReadBigEndian<uint16_t>(s, reinterpret_cast<uint16_t &>(out));
     } else if constexpr (sizeof(T) == sizeof(uint32_t)) {
-        uint32_t value = readBigEndian<uint32_t>(s);
-        return *reinterpret_cast<T *>(&value);
+        return ReadBigEndian<uint32_t>(s, reinterpret_cast<uint32_t &>(out));
     } else if constexpr (sizeof(T) == sizeof(uint64_t)) {
-        uint64_t value = readBigEndian<uint64_t>(s);
-        return *reinterpret_cast<T *>(&value);
+        return ReadBigEndian<uint64_t>(s, reinterpret_cast<uint64_t &>(out));
     } else {
-        static_assert(false, "readBigEndian: Unsupported type");
+        static_assert(false, "ReadBigEndian: Unsupported type");
         __builtin_unreachable();
     }
 }
 
-} // namespace cjbp
+}  // namespace cjbp

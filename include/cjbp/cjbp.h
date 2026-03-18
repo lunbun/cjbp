@@ -8,7 +8,6 @@
 #include "constant_pool.h"
 #include "control_flow_graph.h"
 #include "endian_util.h"
-#include "exception.h"
 #include "field_info.h"
 #include "inline.h"
 #include "method_info.h"

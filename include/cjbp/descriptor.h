@@ -25,9 +25,9 @@ public:
     /**
      * Reads a descriptor from a string.
      */
-    CJBP_INLINE static Descriptor Read(const std::string &s) {
+    CJBP_INLINE static Result Read(const std::string &s, Descriptor &out) {
         std::stringstream ss(s);
-        return Descriptor::Read(ss);
+        return Descriptor::Read(ss, out);
     }
 
     /**
@@ -73,7 +73,7 @@ public:
 private:
     friend class MethodDescriptor;
 
-    static Descriptor Read(std::istream &s);
+    static Result Read(std::istream &s, Descriptor &out);
 
     Type type_;
     uint8_t array_dimensions_;
@@ -106,10 +106,12 @@ public:
     /**
      * Reads a method descriptor from a string.
      */
-    CJBP_INLINE static MethodDescriptor Read(const std::string &s) {
+    CJBP_INLINE static Result Read(const std::string &s, MethodDescriptor &out) {
         std::stringstream ss(s);
-        return MethodDescriptor::Read(ss);
+        return MethodDescriptor::Read(ss, out);
     }
+
+    CJBP_INLINE MethodDescriptor() = default;
 
     CJBP_INLINE const std::vector<Descriptor> &Params() const { return this->parameters_; }
 
@@ -126,7 +128,7 @@ public:
     std::string ToString() const;
 
 private:
-    static MethodDescriptor Read(std::istream &s);
+    static Result Read(std::istream &s, MethodDescriptor &out);
 
     std::vector<Descriptor> parameters_;
     uint32_t formal_param_size_;

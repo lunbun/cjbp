@@ -20,7 +20,7 @@ public:
     /**
      * Reads a FieldInfo from the given input stream. Intended for internal use only.
      */
-    static std::unique_ptr<FieldInfo> Read(std::istream &s, const ConstantPool &constant_pool);
+    static Result Read(std::istream &s, const ConstantPool &constant_pool, std::unique_ptr<FieldInfo> &out);
 
     /**
      * Constructs a FieldInfo object with the given parameters. Intended for internal use only.
@@ -44,7 +44,7 @@ public:
     CJBP_INLINE const Descriptor &GetDescriptor() const { return this->descriptor_; }
     CJBP_INLINE const std::vector<std::unique_ptr<AttributeInfo>> &Attributes() const { return this->attributes_; }
 
-    std::string ToString(const ConstantPool &constantPool) const;
+    std::string ToString(const ConstantPool &constant_pool) const;
 
 private:
     uint16_t access_flags_;

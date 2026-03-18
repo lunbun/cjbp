@@ -1,45 +1,45 @@
 #include "cjbp/descriptor.h"
 
-#include "cjbp/exception.h"
-
 namespace cjbp {
 
-Descriptor Descriptor::Read(std::istream &s) {
+Result Descriptor::Read(std::istream &s, Descriptor &out) {
     uint8_t arrayDimensions = 0;
     while (s.peek() == '[') {
         arrayDimensions++;
         s.get();
     }
-    if (s.fail()) throw CorruptClassFile("Failed to read descriptor");
+    if (s.fail()) return Result::kErrCorrupt;
 
     char c = s.get();
-    if (s.fail()) throw CorruptClassFile("Failed to read descriptor");
+    if (s.fail()) return Result::kErrCorrupt;
     switch (c) {
-        case 'B': return { Type::Byte, arrayDimensions };
-        case 'C': return { Type::Char, arrayDimensions };
-        case 'D': return { Type::Double, arrayDimensions };
-        case 'F': return { Type::Float, arrayDimensions };
-        case 'I': return { Type::Int, arrayDimensions };
-        case 'J': return { Type::Long, arrayDimensions };
-        case 'S': return { Type::Short, arrayDimensions };
-        case 'Z': return { Type::Boolean, arrayDimensions };
+        case 'B': out = { Type::Byte, arrayDimensions }; return Result::kOk;
+        case 'C': out = { Type::Char, arrayDimensions }; return Result::kOk;
+        case 'D': out = { Type::Double, arrayDimensions }; return Result::kOk;
+        case 'F': out = { Type::Float, arrayDimensions }; return Result::kOk;
+        case 'I': out = { Type::Int, arrayDimensions }; return Result::kOk;
+        case 'J': out = { Type::Long, arrayDimensions }; return Result::kOk;
+        case 'S': out = { Type::Short, arrayDimensions }; return Result::kOk;
+        case 'Z': out = { Type::Boolean, arrayDimensions }; return Result::kOk;
         case 'V': {
-            if (arrayDimensions > 0) throw CorruptClassFile("Void type cannot be an array");
-            return { Type::Void, 0 };
+            if (arrayDimensions > 0) return Result::kErrCorrupt;
+            out = { Type::Void, 0 };
+            return Result::kOk;
         }
         case 'L': {
             std::string className;
             while (s.peek() != ';') {
-                if (s.fail()) throw CorruptClassFile("Failed to read descriptor");
+                if (s.fail()) return Result::kErrCorrupt;
                 char c2 = s.get();
                 if (c2 == '/') c2 = '.';
                 className += c2;
             }
-            s.get(); // Consume the ';'
-            if (s.fail()) throw CorruptClassFile("Failed to read descriptor");
-            return { Type::Object, arrayDimensions, std::move(className) };
+            s.get();  // Consume the ';'
+            if (s.fail()) return Result::kErrCorrupt;
+            out = { Type::Object, arrayDimensions, std::move(className) };
+            return Result::kOk;
         }
-        default: throw CorruptClassFile("Invalid descriptor");
+        default: return Result::kErrCorrupt;
     }
 }
 
@@ -65,22 +65,25 @@ std::string Descriptor::ToString() const {
 
 
 
-MethodDescriptor MethodDescriptor::Read(std::istream &s) {
-    if (s.get() != '(' || s.fail()) throw CorruptClassFile("Failed to read method descriptor");
+Result MethodDescriptor::Read(std::istream &s, MethodDescriptor &out) {
+    if (s.get() != '(' || s.fail()) return Result::kErrCorrupt;
 
     std::vector<Descriptor> parameters;
     uint32_t formalParamSize = 0;
     while (s.peek() != ')') {
-        if (s.fail()) throw CorruptClassFile("Failed to read method descriptor");
-        Descriptor d = Descriptor::Read(s);
+        if (s.fail()) return Result::kErrCorrupt;
+        Descriptor d;
+        CJBP_RET_IF_ERR(Descriptor::Read(s, d));
         formalParamSize += d.FormalSize();
         parameters.push_back(std::move(d));
     }
-    s.get(); // Consume the ')'
-    if (s.fail()) throw CorruptClassFile("Failed to read method descriptor");
+    s.get();  // Consume the ')'
+    if (s.fail()) return Result::kErrCorrupt;
 
-    Descriptor returnType = Descriptor::Read(s);
-    return { std::move(parameters), formalParamSize, std::move(returnType) };
+    Descriptor returnType;
+    CJBP_RET_IF_ERR(Descriptor::Read(s, returnType));
+    out = { std::move(parameters), formalParamSize, std::move(returnType) };
+    return Result::kOk;
 }
 
 std::string MethodDescriptor::ToString() const {
@@ -93,4 +96,4 @@ std::string MethodDescriptor::ToString() const {
     return result;
 }
 
-} // namespace cjbp
+}  // namespace cjbp

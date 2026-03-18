@@ -23,7 +23,7 @@ public:
     /**
      * Reads a MethodInfo from the given input stream. Intended for internal use only.
      */
-    static std::unique_ptr<MethodInfo> Read(std::istream &s, const ConstantPool &constant_pool);
+    static Result Read(std::istream &s, const ConstantPool &constant_pool, std::unique_ptr<MethodInfo> &out);
 
     /**
      * Constructs a MethodInfo object. Intended for internal use only.
@@ -56,7 +56,7 @@ public:
     /// @return The CodeAttributeInfo of this method. May be nullptr if this method does not have a code attribute (e.g. if abstract or native).
     CJBP_INLINE CodeAttributeInfo *CodeAttr() const { return this->code_attribute_; }
 
-    std::string ToString(const ConstantPool &constantPool) const;
+    std::string ToString(const ConstantPool &constant_pool) const;
 
 private:
     const ConstantPool &constant_pool_;

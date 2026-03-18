@@ -33,9 +33,11 @@ CJBP_INLINE std::vector<uint32_t> successors(CodeIterator iterator, uint32_t ind
     uint8_t opcode = iterator[index];
     switch (opcode) {
         case Opcode::Goto: return { index + iterator.Read<int16_t>(index + 1) };
-        case Opcode::Jsr: return { index + iterator.Read<int16_t>(index + 1), index + 3 };
-        case Opcode::TableSwitch: throw std::runtime_error("TableSwitch not supported");
-        case Opcode::LookupSwitch: throw std::runtime_error("LookupSwitch not supported");
+        case Opcode::Jsr:
+            return { index + iterator.Read<int16_t>(index + 1), index + 3 };
+            // TODO: not supported
+        case Opcode::TableSwitch: abort();
+        case Opcode::LookupSwitch: abort();
         case Opcode::IfEq:
         case Opcode::IfNe:
         case Opcode::IfLt:
@@ -62,9 +64,9 @@ CJBP_INLINE std::vector<uint32_t> successors(CodeIterator iterator, uint32_t ind
     }
 }
 
-} // namespace
+}  // namespace
 
-std::unique_ptr<ControlFlowGraph> ControlFlowGraph::Build(const CodeAttributeInfo &code) {
+Result ControlFlowGraph::Build(const CodeAttributeInfo &code, std::unique_ptr<ControlFlowGraph> &out) {
     const StackMapTableAttributeInfo *stackMap = code.StackMap();
     AbsoluteStackMapFrame frame;
     std::map<uint32_t, BasicBlock> blocks;
@@ -74,9 +76,10 @@ std::unique_ptr<ControlFlowGraph> ControlFlowGraph::Build(const CodeAttributeInf
     } else {
         // Explicit stack map table
         for (const auto &entry : stackMap->Entries()) {
-            AbsoluteStackMapFrame nextFrame = entry->Apply(frame);
-            blocks.emplace(frame.Start(), BasicBlock(std::move(frame), nextFrame.Start(), {}, {}));
-            frame = std::move(nextFrame);
+            AbsoluteStackMapFrame next_frame;
+            CJBP_RET_IF_ERR(entry->Apply(frame, next_frame));
+            blocks.emplace(frame.Start(), BasicBlock(std::move(frame), next_frame.Start(), {}, {}));
+            frame = std::move(next_frame);
         }
 
         // Add the last frame
@@ -86,8 +89,7 @@ std::unique_ptr<ControlFlowGraph> ControlFlowGraph::Build(const CodeAttributeInf
         // manually (we also add successors for the branch instructions).
         CodeIterator iterator = code.CreateIterator();
         std::queue<uint32_t> unanalyzedBlocks;
-        for (auto &[start, block] : blocks)
-            unanalyzedBlocks.push(start);
+        for (auto &[start, block] : blocks) unanalyzedBlocks.push(start);
         while (!unanalyzedBlocks.empty()) {
             uint32_t start = unanalyzedBlocks.front();
             unanalyzedBlocks.pop();
@@ -96,8 +98,9 @@ std::unique_ptr<ControlFlowGraph> ControlFlowGraph::Build(const CodeAttributeInf
             iterator.MoveTo(start);
             uint32_t index;
             while (!iterator.IsEOF() && iterator.Peek() < block.End()) {
-                index = iterator.Next();
-                if (!isBranchInsn(iterator[index])) continue;
+                CJBP_RET_IF_ERR(iterator.Next(index));
+                if (!isBranchInsn(iterator[index]))
+                    continue;
 
                 uint32_t nextIndex = iterator.Peek();
                 if (nextIndex < block.End()) {
@@ -118,12 +121,12 @@ std::unique_ptr<ControlFlowGraph> ControlFlowGraph::Build(const CodeAttributeInf
 
         // Add predecessors
         for (auto &[start, block] : blocks) {
-            for (uint32_t successor : block.Successors())
-                blocks.at(successor).AddPredecessor(start);
+            for (uint32_t successor : block.Successors()) blocks.at(successor).AddPredecessor(start);
         }
     }
 
-    return std::make_unique<ControlFlowGraph>(std::move(blocks));
+    out = std::make_unique<ControlFlowGraph>(std::move(blocks));
+    return Result::kOk;
 }
 
 std::string ControlFlowGraph::ToString(const CodeAttributeInfo &code) const {
@@ -135,7 +138,12 @@ std::string ControlFlowGraph::ToString(const CodeAttributeInfo &code) const {
 
         iterator.MoveTo(start);
         uint32_t index;
-        while (!iterator.IsEOF() && (index = iterator.Next()) < block.End()) {
+        while (!iterator.IsEOF()) {
+            Result iterator_res = iterator.Next(index);
+            if (iterator_res != Result::kOk)
+                return ResultToString(iterator_res);
+            if (index >= block.End())
+                break;
             result += '\n';
             result += indent(std::to_string(index) + ": " + iterator.ToString(index), 2);
         }
@@ -143,4 +151,4 @@ std::string ControlFlowGraph::ToString(const CodeAttributeInfo &code) const {
     return result;
 }
 
-} // namespace cjbp
+}  // namespace cjbp

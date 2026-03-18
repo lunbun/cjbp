@@ -9,11 +9,14 @@ target_compile_features(cjbp PRIVATE cxx_std_17)
 target_include_directories(cjbp PUBLIC include)
 
 target_compile_options(cjbp PRIVATE
-        "-fno-rtti"
-        "$<$<CONFIG:DEBUG>:-O0;-g;-Wall;-Wextra;-Wpedantic>"
-        "$<$<CONFIG:RELEASE>:-Ofast;-flto>")
+        -Wall -Wextra -Wpedantic -Werror
+        $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti -fno-exceptions>
+        $<$<CONFIG:DEBUG>:-O0 -g>
+        $<$<CONFIG:RELEASE>:-Ofast -flto>
+)
 target_compile_definitions(cjbp PRIVATE
-        "$<$<CONFIG:RELEASE>:NDEBUG>")
+        $<$<CONFIG:RELEASE>:NDEBUG>
+)
 
 add_subdirectory(include)
 add_subdirectory(src)

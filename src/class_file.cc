@@ -3,7 +3,6 @@
 #include <cstdint>
 
 #include "cjbp/constant_pool.h"
-#include "cjbp/exception.h"
 #include "cjbp/field_info.h"
 #include "cjbp/method_info.h"
 #include "stream_util.h"
@@ -11,53 +10,70 @@
 
 namespace cjbp {
 
-std::unique_ptr<ClassFile> ClassFile::Read(std::istream &s) {
-    uint32_t magic = readBigEndian<uint32_t>(s);
-    if (magic != 0xCAFEBABE) {
-        throw CorruptClassFile("Invalid magic number");
+Result ClassFile::Read(std::istream &s, std::unique_ptr<ClassFile> &out) {
+    uint32_t magic;
+    CJBP_RET_IF_ERR(ReadBigEndian(s, magic));
+    if (magic != 0xcafebabe) {
+        return Result::kErrCorrupt;
     }
 
-    uint16_t minorVersion = readBigEndian<uint16_t>(s);
-    uint16_t majorVersion = readBigEndian<uint16_t>(s);
+    uint16_t minor_version, major_version;
+    CJBP_RET_IF_ERR(ReadBigEndian(s, minor_version));
+    CJBP_RET_IF_ERR(ReadBigEndian(s, major_version));
 
-    std::unique_ptr<ConstantPool> constantPool = ConstantPool::Read(s);
+    std::unique_ptr<ConstantPool> constant_pool;
+    CJBP_RET_IF_ERR(ConstantPool::Read(s, constant_pool));
 
-    uint16_t accessFlags = readBigEndian<uint16_t>(s);
+    uint16_t access_flags;
+    CJBP_RET_IF_ERR(ReadBigEndian(s, access_flags));
 
-    uint16_t thisClass = readBigEndian<uint16_t>(s);
-    const std::string &name = constantPool->Class(thisClass);
+    uint16_t this_class;
+    CJBP_RET_IF_ERR(ReadBigEndian(s, this_class));
+    const std::string &name = constant_pool->Class(this_class);
 
-    uint16_t superClass = readBigEndian<uint16_t>(s);
-    const std::string *superName = superClass == 0 ? nullptr : &constantPool->Class(superClass);
+    uint16_t super_class;
+    CJBP_RET_IF_ERR(ReadBigEndian(s, super_class));
+    const std::string *superName = super_class == 0 ? nullptr : &constant_pool->Class(super_class);
     if (superName == nullptr && name != "java.lang.Object") {
-        throw CorruptClassFile("Invalid super class index");
+        return Result::kErrCorrupt;
     }
 
-    uint16_t interfacesCount = readBigEndian<uint16_t>(s);
+    uint16_t interfaces_count;
+    CJBP_RET_IF_ERR(ReadBigEndian(s, interfaces_count));
     std::vector<const std::string *> interfaces;
-    interfaces.reserve(interfacesCount);
-    for (uint16_t i = 0; i < interfacesCount; i++) {
-        interfaces.push_back(&constantPool->Class(readBigEndian<uint16_t>(s)));
+    interfaces.reserve(interfaces_count);
+    for (uint16_t i = 0; i < interfaces_count; i++) {
+        uint16_t interface;
+        CJBP_RET_IF_ERR(ReadBigEndian(s, interface));
+        interfaces.push_back(&constant_pool->Class(interface));
     }
 
-    uint16_t fieldsCount = readBigEndian<uint16_t>(s);
+    uint16_t fields_count;
+    CJBP_RET_IF_ERR(ReadBigEndian(s, fields_count));
     std::vector<std::unique_ptr<FieldInfo>> fields;
-    fields.reserve(fieldsCount);
-    for (uint16_t i = 0; i < fieldsCount; i++) {
-        fields.push_back(FieldInfo::Read(s, *constantPool));
+    fields.reserve(fields_count);
+    for (uint16_t i = 0; i < fields_count; i++) {
+        std::unique_ptr<FieldInfo> field;
+        CJBP_RET_IF_ERR(FieldInfo::Read(s, *constant_pool, field));
+        fields.push_back(std::move(field));
     }
 
-    uint16_t methodsCount = readBigEndian<uint16_t>(s);
+    uint16_t methods_count;
+    CJBP_RET_IF_ERR(ReadBigEndian(s, methods_count));
     std::vector<std::unique_ptr<MethodInfo>> methods;
-    methods.reserve(methodsCount);
-    for (uint16_t i = 0; i < methodsCount; i++) {
-        methods.push_back(MethodInfo::Read(s, *constantPool));
+    methods.reserve(methods_count);
+    for (uint16_t i = 0; i < methods_count; i++) {
+        std::unique_ptr<MethodInfo> method;
+        CJBP_RET_IF_ERR(MethodInfo::Read(s, *constant_pool, method));
+        methods.push_back(std::move(method));
     }
 
-    std::vector<std::unique_ptr<AttributeInfo>> attributes = AttributeInfo::ReadList(s, *constantPool);
+    std::vector<std::unique_ptr<AttributeInfo>> attributes;
+    CJBP_RET_IF_ERR(AttributeInfo::ReadList(s, *constant_pool, attributes));
 
-    return std::make_unique<ClassFile>(minorVersion, majorVersion, std::move(constantPool), accessFlags, name, superName, std::move(interfaces),
-                                       std::move(fields), std::move(methods), std::move(attributes));
+    out = std::make_unique<ClassFile>(minor_version, major_version, std::move(constant_pool), access_flags, name, superName, std::move(interfaces),
+                                      std::move(fields), std::move(methods), std::move(attributes));
+    return Result::kOk;
 }
 
 FieldInfo *ClassFile::LookupField(const std::string &name, const std::string &type) const {
@@ -113,4 +129,4 @@ std::string ClassFile::ToString() const {
     return result;
 }
 
-} // namespace cjbp
+}  // namespace cjbp

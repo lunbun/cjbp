@@ -21,7 +21,7 @@ public:
     /**
      * Reads a ClassFile from the given input stream.
      */
-    static std::unique_ptr<ClassFile> Read(std::istream &s);
+    static Result Read(std::istream &s, std::unique_ptr<ClassFile> &out);
 
     /**
      * Constructs a ClassFile object with the given parameters. Intended for internal use only.

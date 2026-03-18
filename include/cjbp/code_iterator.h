@@ -5,6 +5,7 @@
 
 #include "endian_util.h"
 #include "inline.h"
+#include "types.h"
 
 namespace cjbp {
 
@@ -249,7 +250,7 @@ public:
     CJBP_INLINE explicit CodeIterator(const uint8_t *code, uint32_t size) : code_(code), size_(size), position_(0) { }
 
     /// Returns the index of the next opcode in the code.
-    uint32_t Next();
+    Result Next(uint32_t &out);
 
     CJBP_INLINE void MoveTo(uint32_t position) { this->position_ = position; }
     CJBP_INLINE uint32_t Peek() const { return this->position_; }

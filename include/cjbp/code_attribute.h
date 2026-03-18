@@ -21,7 +21,7 @@ class StackMapTableAttributeInfo;
  */
 class CodeAttributeInfo : public AttributeInfo {
 public:
-    static std::unique_ptr<CodeAttributeInfo> Read(std::istream &s, const ConstantPool &constant_pool);
+    static Result Read(std::istream &s, const ConstantPool &constant_pool, std::unique_ptr<AttributeInfo> &out);
 
     CodeAttributeInfo(uint16_t max_stack, uint16_t max_locals, std::vector<uint8_t> code, StackMapTableAttributeInfo *stack_map_table,
                       std::vector<std::unique_ptr<AttributeInfo>> attributes);
@@ -38,7 +38,7 @@ public:
      * Note: CFG calculation currently makes use of the StackMapTable attribute. This attribute was introduced in Java 6;
      * thus, class files compiled with Java 5 may produce incorrect CFGs.
      */
-    ControlFlowGraph *GetCFG();
+    Result GetCFG(ControlFlowGraph *&out);
 
     CJBP_INLINE uint16_t MaxStack() const { return this->max_stack_; }
     CJBP_INLINE uint16_t MaxLocals() const { return this->max_locals_; }
@@ -71,10 +71,14 @@ public:
         Null = 5,
         UninitializedThis = 6,
         Object = 7,
-        Uninitialized = 8
+        Uninitialized = 8,
+
+        Invalid = 9
     };
 
-    static VerificationTypeInfo Read(std::istream &s);
+    static Result Read(std::istream &s, VerificationTypeInfo &out);
+
+    CJBP_INLINE VerificationTypeInfo() : tag_(Tag::Invalid), data_(0) { }
 
     CJBP_INLINE Tag GetTag() const { return this->tag_; }
 
@@ -113,11 +117,11 @@ public:
         Full = 255
     };
 
-    static std::unique_ptr<StackMapFrame> Read(std::istream &s);
+    static Result Read(std::istream &s, std::unique_ptr<StackMapFrame> &out);
 
     virtual ~StackMapFrame() noexcept = default;
 
-    virtual AbsoluteStackMapFrame Apply(const AbsoluteStackMapFrame &previous) const = 0;
+    virtual Result Apply(const AbsoluteStackMapFrame &previous, AbsoluteStackMapFrame &out) const = 0;
     virtual std::string ToString() const = 0;
 
 private:
@@ -129,7 +133,7 @@ private:
 
 class StackMapTableAttributeInfo : public AttributeInfo {
 public:
-    static std::unique_ptr<StackMapTableAttributeInfo> Read(std::istream &s);
+    static Result Read(std::istream &s, std::unique_ptr<AttributeInfo> &out);
 
     CJBP_INLINE explicit StackMapTableAttributeInfo(std::vector<std::unique_ptr<StackMapFrame>> entries) : entries_(std::move(entries)) { }
     ~StackMapTableAttributeInfo() override = default;

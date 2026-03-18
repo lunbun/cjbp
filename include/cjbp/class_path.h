@@ -5,6 +5,8 @@
 #include <memory>
 #include <vector>
 
+#include "types.h"
+
 struct zip_t;
 
 namespace cjbp {
@@ -85,7 +87,9 @@ private:
  */
 class JarClassPath : public ClassPath {
 public:
-    explicit JarClassPath(const std::string &path);
+    static Result CreateForPath(const std::string &path, std::unique_ptr<JarClassPath> &out);
+
+    explicit JarClassPath(zip_t *zip);
     ~JarClassPath() noexcept override;
 
     std::shared_ptr<std::istream> LookupClass(const std::string &name) override;

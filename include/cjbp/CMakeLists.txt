@@ -9,7 +9,8 @@ target_sources(cjbp PUBLIC
         control_flow_graph.h
         descriptor.h
         endian_util.h
-        exception.h
         field_info.h
         inline.h
-        method_info.h)
+        method_info.h
+        types.h
+)

@@ -7,6 +7,7 @@
 
 #include "constant_pool.h"
 #include "inline.h"
+#include "types.h"
 
 namespace cjbp {
 
@@ -20,12 +21,12 @@ public:
     /**
      * Reads a list of AttributeInfo from the given input stream. Intended for internal use only.
      */
-    static std::vector<std::unique_ptr<AttributeInfo>> ReadList(std::istream &s, const ConstantPool &constant_pool);
+    static Result ReadList(std::istream &s, const ConstantPool &constant_pool, std::vector<std::unique_ptr<AttributeInfo>> &out);
 
     /**
      * Reads an AttributeInfo from the given input stream. Intended for internal use only.
      */
-    static std::unique_ptr<AttributeInfo> Read(std::istream &s, const ConstantPool &constantPool);
+    static Result Read(std::istream &s, const ConstantPool &constantPool, std::unique_ptr<AttributeInfo> &out);
 
     virtual ~AttributeInfo() = default;
 
@@ -46,7 +47,7 @@ public:
     /**
      * Reads an UnknownAttributeInfo from the given input stream. Intended for internal use only.
      */
-    static std::unique_ptr<UnknownAttributeInfo> Read(std::istream &s, const std::string &name, uint32_t length);
+    static Result Read(std::istream &s, const std::string &name, uint32_t length, std::unique_ptr<AttributeInfo> &out);
 
     CJBP_INLINE UnknownAttributeInfo(const std::string &name, std::vector<uint8_t> data) : name_(name), data_(std::move(data)) { }
     ~UnknownAttributeInfo() override = default;

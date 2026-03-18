@@ -30,11 +30,13 @@ public:
         NameAndType = 12,
         MethodHandle = 15,
         MethodType = 16,
-        InvokeDynamic = 18
+        InvokeDynamic = 18,
+
+        Invalid = 19
     };
     class Entry;
 
-    static std::unique_ptr<ConstantPool> Read(std::istream &s);
+    static Result Read(std::istream &s, std::unique_ptr<ConstantPool> &out);
 
     // NOLINTNEXTLINE(google-explicit-constructor)
     /* implicit */ ConstantPool(std::vector<std::unique_ptr<Entry>> entries);

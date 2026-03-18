@@ -10,6 +10,12 @@ int main() {
         return 1;
     }
 
-    std::unique_ptr<cjbp::ClassFile> classFile = cjbp::ClassFile::Read(file);
-    std::cout << classFile->ToString() << std::endl;
+    std::unique_ptr<cjbp::ClassFile> class_file;
+    cjbp::Result res = cjbp::ClassFile::Read(file, class_file);
+    if (res == cjbp::Result::kOk) {
+        std::cout << class_file->ToString() << std::endl;
+    } else {
+        std::cerr << "Failed to read class file: " << cjbp::ResultToString(res) << std::endl;
+        return 1;
+    }
 }

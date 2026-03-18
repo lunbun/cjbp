@@ -1,11 +1,12 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <vector>
-#include <map>
 
 #include "inline.h"
+#include "types.h"
 
 namespace cjbp {
 
@@ -74,7 +75,7 @@ private:
 
 class ControlFlowGraph {
 public:
-    static std::unique_ptr<ControlFlowGraph> Build(const CodeAttributeInfo &code);
+    static Result Build(const CodeAttributeInfo &code, std::unique_ptr<ControlFlowGraph> &out);
 
     CJBP_INLINE ControlFlowGraph(std::map<uint32_t, BasicBlock> blocks) : blocks_(std::move(blocks)) { }
 

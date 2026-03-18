@@ -19,33 +19,33 @@ constexpr uint8_t OpcodeWidth[] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 
 } // namespace
 
-uint32_t CodeIterator::Next() {
-    if (this->position_ >= this->size_) throw std::out_of_range("CodeIterator::next: End of code");
+Result CodeIterator::Next(uint32_t &out) {
+    if (this->position_ >= this->size_) return Result::kErrEOF;
 
-    uint32_t result = this->position_;
-    uint8_t opcode = this->code_[result];
+    out = this->position_;
+    uint8_t opcode = this->code_[this->position_];
     uint8_t width = opcode < sizeof(OpcodeWidth) ? OpcodeWidth[opcode] : 0;
     if (width == 0) {
         if (opcode == Opcode::TableSwitch) {
-            uint32_t paddedIndex = (result + 4) & ~0x3;
+            uint32_t paddedIndex = (this->position_ + 4) & ~0x3;
             uint32_t low = this->Read<uint32_t>(paddedIndex + 4);
             uint32_t high = this->Read<uint32_t>(paddedIndex + 8);
             this->position_ = paddedIndex + 12 + (high - low + 1) * 4;
         } else if (opcode == Opcode::LookupSwitch) {
-            uint32_t paddedIndex = (result + 4) & ~0x3;
+            uint32_t paddedIndex = (this->position_ + 4) & ~0x3;
             uint32_t npairs = this->Read<uint32_t>(paddedIndex + 4);
             this->position_ = paddedIndex + 8 + npairs * 8;
         } else if (opcode == Opcode::Wide) {
-            uint8_t opcode2 = this->code_[result + 1];
+            uint8_t opcode2 = this->code_[this->position_ + 1];
             this->position_ += opcode2 == Opcode::IInc ? 6 : 4;
         } else {
-            throw std::runtime_error("CodeIterator::next: Unimplemented opcode");
+            return Result::kErrUnimplemented;
         }
     } else {
         this->position_ += width;
     }
 
-    return result;
+    return Result::kOk;
 }
 
 std::string CodeIterator::ToString(uint32_t index) const {

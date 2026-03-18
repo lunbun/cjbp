@@ -7,19 +7,26 @@
 
 namespace cjbp {
 
-std::unique_ptr<FieldInfo> FieldInfo::Read(std::istream &s, const ConstantPool &constant_pool) {
-    uint16_t accessFlags = readBigEndian<uint16_t>(s);
-    const std::string &name = constant_pool.Utf8(readBigEndian<uint16_t>(s));
-    const std::string &type = constant_pool.Utf8(readBigEndian<uint16_t>(s));
-    std::vector<std::unique_ptr<AttributeInfo>> attributes = AttributeInfo::ReadList(s, constant_pool);
-    return std::make_unique<FieldInfo>(accessFlags, name, type, Descriptor::Read(type), std::move(attributes));
+Result FieldInfo::Read(std::istream &s, const ConstantPool &constant_pool, std::unique_ptr<FieldInfo> &out) {
+    uint16_t access_flags, name_index, type_index;
+    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, access_flags));
+    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, name_index));
+    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, type_index));
+    const std::string &name = constant_pool.Utf8(name_index);
+    const std::string &type = constant_pool.Utf8(type_index);
+    std::vector<std::unique_ptr<AttributeInfo>> attributes;
+    CJBP_RET_IF_ERR(AttributeInfo::ReadList(s, constant_pool, attributes));
+    Descriptor desc;
+    CJBP_RET_IF_ERR(Descriptor::Read(type, desc));
+    out = std::make_unique<FieldInfo>(access_flags, name, type, std::move(desc), std::move(attributes));
+    return Result::kOk;
 }
 
-std::string FieldInfo::ToString(const ConstantPool &constantPool) const {
+std::string FieldInfo::ToString(const ConstantPool &constant_pool) const {
     std::string result;
     for (const auto &attribute: this->attributes_) {
         result += '\n';
-        result += attribute->ToString(constantPool);
+        result += attribute->ToString(constant_pool);
     }
 
     result = "Field: " + this->name_ + ' ' + this->type_ + indent(result, 1) + '\n';
@@ -28,11 +35,15 @@ std::string FieldInfo::ToString(const ConstantPool &constantPool) const {
 
 
 
-std::unique_ptr<MethodInfo> MethodInfo::Read(std::istream &s, const ConstantPool &constantPool) {
-    uint16_t accessFlags = readBigEndian<uint16_t>(s);
-    const std::string &name = constantPool.Utf8(readBigEndian<uint16_t>(s));
-    const std::string &type = constantPool.Utf8(readBigEndian<uint16_t>(s));
-    std::vector<std::unique_ptr<AttributeInfo>> attributes = AttributeInfo::ReadList(s, constantPool);
+Result MethodInfo::Read(std::istream &s, const ConstantPool &constant_pool, std::unique_ptr<MethodInfo> &out) {
+    uint16_t access_flags, name_index, type_index;
+    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, access_flags));
+    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, name_index));
+    CJBP_RET_IF_ERR(ReadBigEndian<uint16_t>(s, type_index));
+    const std::string &name = constant_pool.Utf8(name_index);
+    const std::string &type = constant_pool.Utf8(type_index);
+    std::vector<std::unique_ptr<AttributeInfo>> attributes;
+    CJBP_RET_IF_ERR(AttributeInfo::ReadList(s, constant_pool, attributes));
 
     CodeAttributeInfo *codeAttribute = nullptr;
     for (auto &attribute: attributes) {
@@ -41,14 +52,18 @@ std::unique_ptr<MethodInfo> MethodInfo::Read(std::istream &s, const ConstantPool
             break;
         }
     }
-    return std::make_unique<MethodInfo>(constantPool, accessFlags, name, type, MethodDescriptor::Read(type), codeAttribute, std::move(attributes));
+
+    MethodDescriptor desc;
+    CJBP_RET_IF_ERR(MethodDescriptor::Read(type, desc));
+    out = std::make_unique<MethodInfo>(constant_pool, access_flags, name, type, desc, codeAttribute, std::move(attributes));
+    return Result::kOk;
 }
 
-std::string MethodInfo::ToString(const ConstantPool &constantPool) const {
+std::string MethodInfo::ToString(const ConstantPool &constant_pool) const {
     std::string result;
     for (const auto &attribute : this->attributes_) {
         result += '\n';
-        result += attribute->ToString(constantPool);
+        result += attribute->ToString(constant_pool);
     }
 
     result = "Method: " + this->name_ + ' ' + this->type_ + indent(result, 1) + '\n';
