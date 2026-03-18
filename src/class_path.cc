@@ -1,20 +1,39 @@
 #include "cjbp/class_path.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
-#include <algorithm>
 #include <sstream>
 
 #include "zip/zip.h"
 
 namespace cjbp {
 
-std::shared_ptr<std::istream> CompositeClassPath::LookupClass(const std::string &name) {
+namespace {
+
+Result ReadEntireFile(std::istream &file, std::vector<u1> &out) {
+    file.seekg(0, std::ios::end);
+    std::streamsize size = file.tellg();
+    file.seekg(0, std::ios::beg);
+
+    out.resize(size);
+    file.read(reinterpret_cast<char *>(out.data()), size);
+    if (file.bad())
+        return Result::kErrFilesystem;
+
+    return Result::kOk;
+}
+
+}  // namespace
+
+Result CompositeClassPath::LookupClass(std::string_view name, bool &out_found, std::vector<u1> &out) {
+    out_found = false;
     for (auto &classPath : this->class_paths_) {
-        std::shared_ptr<std::istream> stream = classPath->LookupClass(name);
-        if (stream != nullptr) return stream;
+        CJBP_RET_IF_ERR(classPath->LookupClass(name, out_found, out));
+        if (out_found)
+            return Result::kOk;
     }
-    return nullptr;
+    return Result::kOk;
 }
 
 
@@ -23,25 +42,38 @@ FileClassPath::FileClassPath(std::string name, std::string path) : name_(std::mo
     this->is_valid_ = std::filesystem::exists(path_) && std::filesystem::is_regular_file(path_);
 }
 
-std::shared_ptr<std::istream> FileClassPath::LookupClass(const std::string &name) {
-    if (!this->is_valid_ || this->name_ != name) return nullptr;
+Result FileClassPath::LookupClass(std::string_view name, bool &out_found, std::vector<u1> &out) {
+    if (!this->is_valid_ || this->name_ != name) {
+        out_found = false;
+        return Result::kOk;
+    }
 
-    return std::make_shared<std::ifstream>(this->path_, std::ios::binary);
+    std::ifstream file(this->path_, std::ios::binary);
+    CJBP_RET_IF_ERR(ReadEntireFile(file, out));
+    out_found = true;
+    return Result::kOk;
 }
 
 
 
 DirectoryClassPath::DirectoryClassPath(std::string path) : path_(std::move(path)) {
-    if (!this->path_.empty() && this->path_.back() != '/') this->path_ += '/';
+    if (!this->path_.empty() && this->path_.back() != '/')
+        this->path_ += '/';
 }
 
-std::shared_ptr<std::istream> DirectoryClassPath::LookupClass(const std::string &name) {
-    std::string path = name;
+Result DirectoryClassPath::LookupClass(std::string_view name, bool &out_found, std::vector<u1> &out) {
+    std::string path(name);
     std::replace(path.begin(), path.end(), '.', '/');
     path = this->path_ + path + ".class";
-    if (!std::filesystem::exists(path) || !std::filesystem::is_regular_file(path)) return nullptr;
+    if (!std::filesystem::exists(path) || !std::filesystem::is_regular_file(path)) {
+        out_found = false;
+        return Result::kOk;
+    }
 
-    return std::make_shared<std::ifstream>(path, std::ios::binary);
+    std::ifstream file(path, std::ios::binary);
+    CJBP_RET_IF_ERR(ReadEntireFile(file, out));
+    out_found = true;
+    return Result::kOk;
 }
 
 
@@ -78,36 +110,41 @@ ZipEntryStreamBuf::~ZipEntryStreamBuf() noexcept {
 
 ZipEntryIStream::ZipEntryIStream(std::unique_ptr<ZipEntryStreamBuf> buf) : std::istream(buf.get()), buf_(std::move(buf)) { }
 
-Result JarClassPath::CreateForPath(const std::string &path, std::unique_ptr<JarClassPath> &out) {
-    zip_t *zip = zip_open(path.c_str(), 0, 'r');
-    if (zip == nullptr) return Result::kErrFileNotFound;
+JarClassPath::JarClassPath(std::string path) : zip_(nullptr), zip_path_(std::move(path)), needs_init_zip_(true) { }
 
-    out = std::make_unique<JarClassPath>(zip);
+JarClassPath::~JarClassPath() {
+    if (zip_)
+        zip_close(zip_);
+}
+
+Result JarClassPath::LookupClass(std::string_view name, bool &out_found, std::vector<u1> &out) {
+    out_found = false;
+
+    if (needs_init_zip_) {
+        needs_init_zip_ = false;
+        zip_ = zip_open(zip_path_.c_str(), 0, 'r');
+    }
+
+    if (!zip_)
+        return Result::kErrFilesystem;
+
+    std::string path(name);
+    std::replace(path.begin(), path.end(), '.', '/');
+    path += ".class";
+    if (zip_entry_open(this->zip_, path.c_str()) < 0)
+        return Result::kOk;
+
+    size_t size = zip_entry_size(this->zip_);
+    out.resize(size);
+
+    ssize_t n_read = zip_entry_noallocread(this->zip_, out.data(), size);
+    zip_entry_close(this->zip_);
+
+    if (n_read < 0 || static_cast<size_t>(n_read) != size)
+        return Result::kErrFilesystem;
+
+    out_found = true;
     return Result::kOk;
 }
 
-JarClassPath::JarClassPath(zip_t *zip) : zip_(zip) { }
-
-JarClassPath::~JarClassPath() {
-    if (this->zip_ != nullptr) zip_close(this->zip_);
-}
-
-std::shared_ptr<std::istream> JarClassPath::LookupClass(const std::string &name) {
-    std::string path = name;
-    std::replace(path.begin(), path.end(), '.', '/');
-    path += ".class";
-    zip_entry_open(this->zip_, path.c_str());
-
-    void *buf = nullptr;
-    size_t size = 0;
-    if (zip_entry_read(this->zip_, &buf, &size) <= 0) {
-        zip_entry_close(this->zip_);
-        return nullptr;
-    }
-
-    std::shared_ptr<std::istream> stream = std::make_shared<ZipEntryIStream>(std::make_unique<ZipEntryStreamBuf>(buf, size));
-    zip_entry_close(this->zip_);
-    return stream;
-}
-
-} // namespace cjbp
+}  // namespace cjbp

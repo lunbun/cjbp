@@ -6,7 +6,7 @@
 
 namespace cjbp {
 
-enum class [[nodiscard]] Result : uint8_t { kOk = 0, kErrEOF, kErrMemory, kErrCorrupt, kErrFileNotFound, kErrUnimplemented };
+enum class [[nodiscard]] Result : uint8_t { kOk = 0, kErrEOF, kErrMemory, kErrCorrupt, kErrFileNotFound, kErrFilesystem, kErrUnimplemented };
 
 #define CJBP_RET_IF_ERR(expr)       \
     do {                            \
@@ -22,6 +22,7 @@ inline const char *ResultToString(Result result) {
         case Result::kErrMemory: return "Error Memory";
         case Result::kErrCorrupt: return "Error Corrupt";
         case Result::kErrFileNotFound: return "Error File Not Found";
+        case Result::kErrFilesystem: return "Error Filesystem";
         case Result::kErrUnimplemented: return "Error Unimplemented";
         default: return "Unknown Result";
     }
@@ -37,7 +38,7 @@ using u4 = uint32_t;
 //  The caller must ensure that the underlying data is appropriately valid.
 class InputStream {
 public:
-    InputStream(const u1 *data, const u1 *end) : cur_(data), end_(end) {}
+    InputStream(const u1 *data, const u1 *end) : cur_(data), end_(end) { }
 
     Result PeekU1(u1 &out) const;
 

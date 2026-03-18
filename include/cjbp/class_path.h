@@ -1,7 +1,7 @@
 #pragma once
 
-#include <string>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "types.h"
@@ -11,8 +11,6 @@ struct zip_t;
 namespace cjbp {
 
 /**
- * Abstract class representing a class path.
- *
  * A ClassPath takes a fully-qualified class name (e.g. "java.lang.String"), and returns an input stream if the class's bytecode
  * can be found.
  */
@@ -20,17 +18,18 @@ class ClassPath {
 public:
     virtual ~ClassPath() noexcept = default;
 
-    ClassPath(const ClassPath&) = delete;
-    ClassPath(ClassPath&&) = delete;
-    ClassPath& operator=(const ClassPath&) = delete;
-    ClassPath& operator=(ClassPath&&) = delete;
+    ClassPath(const ClassPath &) = delete;
+    ClassPath(ClassPath &&) = delete;
+    ClassPath &operator=(const ClassPath &) = delete;
+    ClassPath &operator=(ClassPath &&) = delete;
 
     /**
-     * Finds the bytecode stream for a class by its fully-qualified name. May return nullptr if the class cannot be found.
+     * Finds the bytecode stream for a class by its fully-qualified name. Sets out_found if the file was successfully
+     * found.
      *
      * @param name The fully-qualified class name (e.g. "java.lang.String").
      */
-    virtual std::shared_ptr<std::istream> LookupClass(const std::string &name) = 0;
+    virtual Result LookupClass(std::string_view name, bool &out_found, std::vector<u1> &out) = 0;
 
 protected:
     ClassPath() = default;
@@ -44,7 +43,7 @@ public:
     explicit CompositeClassPath(std::vector<std::shared_ptr<ClassPath>> class_paths) : class_paths_(std::move(class_paths)) { }
     ~CompositeClassPath() noexcept override = default;
 
-    std::shared_ptr<std::istream> LookupClass(const std::string &name) override;
+    Result LookupClass(std::string_view name, bool &out_found, std::vector<u1> &out) override;
 
 private:
     std::vector<std::shared_ptr<ClassPath>> class_paths_;
@@ -58,7 +57,7 @@ public:
     FileClassPath(std::string name, std::string path);
     ~FileClassPath() noexcept override = default;
 
-    std::shared_ptr<std::istream> LookupClass(const std::string &name) override;
+    Result LookupClass(std::string_view name, bool &out_found, std::vector<u1> &out) override;
 
 private:
     bool is_valid_;
@@ -73,7 +72,7 @@ public:
     explicit DirectoryClassPath(std::string path);
     ~DirectoryClassPath() noexcept override = default;
 
-    std::shared_ptr<std::istream> LookupClass(const std::string &name) override;
+    Result LookupClass(std::string_view name, bool &out_found, std::vector<u1> &out) override;
 
 private:
     std::string path_;
@@ -86,15 +85,15 @@ private:
  */
 class JarClassPath : public ClassPath {
 public:
-    static Result CreateForPath(const std::string &path, std::unique_ptr<JarClassPath> &out);
-
-    explicit JarClassPath(zip_t *zip);
+    explicit JarClassPath(std::string path);
     ~JarClassPath() noexcept override;
 
-    std::shared_ptr<std::istream> LookupClass(const std::string &name) override;
+    Result LookupClass(std::string_view name, bool &out_found, std::vector<u1> &out) override;
 
 private:
     zip_t *zip_;
+    std::string zip_path_;
+    bool needs_init_zip_;
 };
 
-} // namespace cjbp
+}  // namespace cjbp
