@@ -13,14 +13,13 @@ static void BM_ReadBytecodeTest(benchmark::State &state) {
 
     file.seekg(0, std::ios::end);
     std::streamsize size = file.tellg();
+    file.seekg(0, std::ios::beg);
+    std::vector<cjbp::u1> bytes(size);
+    file.read(reinterpret_cast<char *>(bytes.data()), size);
 
     for (auto _ : state) {
-        file.seekg(0, std::ios::beg);
-        std::vector<cjbp::u1> bytes(size);
-        file.read(reinterpret_cast<char *>(bytes.data()), size);
-
         std::unique_ptr<cjbp::ClassFile> class_file;
-        cjbp::Result result = cjbp::ClassFile::Read(std::move(bytes), class_file);
+        cjbp::Result result = cjbp::ClassFile::Read(bytes, class_file);
         if (result != cjbp::Result::kOk) {
             std::cerr << "Failed to read class file: " << cjbp::ResultToString(result) << std::endl;
             return;
