@@ -32,5 +32,8 @@ export(TARGETS cjbp
 
 if (BUILD_EXAMPLES)
     add_subdirectory(examples/class_file_reading)
+endif ()
+
+if (BUILD_BENCHMARKS)
     add_subdirectory(examples/class_file_reading_benchmark)
 endif ()
