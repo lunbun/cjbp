@@ -35,6 +35,9 @@ uint32_t CodeIterator::Next() {
             uint32_t paddedIndex = (result + 4) & ~0x3;
             uint32_t npairs = this->Read<uint32_t>(paddedIndex + 4);
             this->position_ = paddedIndex + 8 + npairs * 8;
+        } else if (opcode == Opcode::Wide) {
+            uint8_t opcode2 = this->code_[result + 1];
+            this->position_ += opcode2 == Opcode::IInc ? 6 : 4;
         } else {
             throw std::runtime_error("CodeIterator::next: Unimplemented opcode");
         }
