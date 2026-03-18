@@ -194,13 +194,13 @@ CJBP_INLINE std::unique_ptr<StackMapFrame::Full> StackMapFrame::Full::read(std::
     std::vector<VerificationTypeInfo> locals;
     locals.reserve(numLocals);
     for (uint16_t i = 0; i < numLocals; i++) {
-        locals[i] = VerificationTypeInfo::Read(s);
+        locals.push_back(VerificationTypeInfo::Read(s));
     }
     uint16_t numStack = readBigEndian<uint16_t>(s);
     std::vector<VerificationTypeInfo> stack;
     stack.reserve(numStack);
     for (uint16_t i = 0; i < numStack; i++) {
-        stack[i] = VerificationTypeInfo::Read(s);
+        stack.push_back(VerificationTypeInfo::Read(s));
     }
     return std::make_unique<Full>(offsetDelta, std::move(locals), std::move(stack));
 }
