@@ -11,7 +11,7 @@ target_compile_features(cjbp_benchmark1 PRIVATE cxx_std_17)
 find_package(benchmark REQUIRED)
 
 # TODO: set the path to the cjbp library
-set(cjbp_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../cmake-build-debug")
+set(cjbp_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../cmake-build-release")
 find_package(cjbp REQUIRED)
 
 get_target_property(cjbp_INCLUDE_DIRS cjbp::cjbp INTERFACE_INCLUDE_DIRECTORIES)
